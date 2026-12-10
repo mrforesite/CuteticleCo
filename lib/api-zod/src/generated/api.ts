@@ -50,6 +50,12 @@ export const GetStudioSettingsResponse = zod.object({
   "founderName": zod.string(),
   "founderBio": zod.string().nullish(),
   "founderPhotoPath": zod.string().nullish(),
+  "heroHeadline": zod.string().nullish(),
+  "heroSubheadline": zod.string().nullish(),
+  "heroImageUrl": zod.string().nullish(),
+  "announcementEnabled": zod.boolean().optional(),
+  "announcementText": zod.string().nullish(),
+  "announcementLink": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -114,6 +120,12 @@ export const UpdateStudioSettingsBody = zod.object({
   "founderName": zod.string().min(updateStudioSettingsBodyFounderNameMin).optional(),
   "founderBio": zod.string().nullish(),
   "founderPhotoPath": zod.string().nullish(),
+  "heroHeadline": zod.string().nullish(),
+  "heroSubheadline": zod.string().nullish(),
+  "heroImageUrl": zod.string().nullish(),
+  "announcementEnabled": zod.boolean().optional(),
+  "announcementText": zod.string().nullish(),
+  "announcementLink": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -164,6 +176,12 @@ export const UpdateStudioSettingsResponse = zod.object({
   "founderName": zod.string(),
   "founderBio": zod.string().nullish(),
   "founderPhotoPath": zod.string().nullish(),
+  "heroHeadline": zod.string().nullish(),
+  "heroSubheadline": zod.string().nullish(),
+  "heroImageUrl": zod.string().nullish(),
+  "announcementEnabled": zod.boolean().optional(),
+  "announcementText": zod.string().nullish(),
+  "announcementLink": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -1003,6 +1021,7 @@ export const GetManagedBookingResponse = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1030,6 +1049,9 @@ export const GetManagedBookingResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1070,6 +1092,7 @@ export const CancelManagedBookingResponse = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1097,6 +1120,9 @@ export const CancelManagedBookingResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1145,6 +1171,7 @@ export const RescheduleManagedBookingResponse = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1172,6 +1199,9 @@ export const RescheduleManagedBookingResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1274,6 +1304,7 @@ export const ListBookingsResponseItem = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1301,6 +1332,9 @@ export const ListBookingsResponseItem = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1359,6 +1393,7 @@ export const CreateBookingResponse = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1386,6 +1421,9 @@ export const CreateBookingResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1410,7 +1448,10 @@ export const UpdateBookingBody = zod.object({
   "adminNotes": zod.string().nullish(),
   "preferredDate": zod.string().optional(),
   "preferredTimeWindow": zod.string().optional(),
-  "startTime": zod.string().nullish()
+  "startTime": zod.string().nullish(),
+  "amountPaid": zod.number().optional(),
+  "paymentMethod": zod.string().nullish(),
+  "paymentStatus": zod.string().optional()
 })
 
 export const updateBookingResponseSelectedAddonsItemNameMin = 1;
@@ -1421,6 +1462,7 @@ export const UpdateBookingResponse = zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1448,6 +1490,9 @@ export const UpdateBookingResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),
@@ -1658,19 +1703,389 @@ export const DeleteInstagramPostResponse = zod.object({
 
 
 /**
+ * @summary Manually create an appointment as administrator
+ */
+export const createAdminBookingBodyClientNameMin = 1;
+
+export const createAdminBookingBodyServiceCategoryMin = 1;
+
+export const createAdminBookingBodyServiceNameMin = 1;
+
+export const createAdminBookingBodyPreferredDateMin = 1;
+
+
+
+export const CreateAdminBookingBody = zod.object({
+  "clientName": zod.string().min(createAdminBookingBodyClientNameMin),
+  "clientEmail": zod.email(),
+  "clientPhone": zod.string().nullish(),
+  "serviceId": zod.int().nullish(),
+  "serviceCategory": zod.string().min(createAdminBookingBodyServiceCategoryMin),
+  "serviceName": zod.string().min(createAdminBookingBodyServiceNameMin),
+  "preferredDate": zod.string().min(createAdminBookingBodyPreferredDateMin),
+  "startTime": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "totalPriceAmount": zod.number().nullish(),
+  "status": zod.string().optional(),
+  "notes": zod.string().nullish(),
+  "adminNotes": zod.string().nullish()
+})
+
+export const createAdminBookingResponseSelectedAddonsItemNameMin = 1;
+
+
+
+export const CreateAdminBookingResponse = zod.object({
+  "id": zod.int(),
+  "bookingReference": zod.string().nullish(),
+  "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
+  "staffId": zod.int().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string(),
+  "clientPhone": zod.string().nullish(),
+  "serviceId": zod.int().nullish(),
+  "serviceCategory": zod.string(),
+  "serviceName": zod.string(),
+  "selectedAddons": zod.array(zod.object({
+  "name": zod.string().min(createAdminBookingResponseSelectedAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "preferredDate": zod.string(),
+  "preferredTimeWindow": zod.string(),
+  "startTime": zod.string().nullish(),
+  "endTime": zod.string().nullish(),
+  "startAt": zod.string().nullish(),
+  "endAt": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "bufferMinutes": zod.int(),
+  "totalPriceAmount": zod.number().nullish(),
+  "currency": zod.string(),
+  "priceLabel": zod.string().nullish(),
+  "depositRequired": zod.boolean(),
+  "depositAmount": zod.number().nullish(),
+  "policyAccepted": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "rescheduleRequestedDate": zod.string().nullish(),
+  "rescheduleRequestedTime": zod.string().nullish(),
+  "rescheduleReason": zod.string().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "status": zod.string(),
+  "adminNotes": zod.string().nullish(),
+  "emailSent": zod.boolean().optional(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List studio clients with appointment count and recorded spending (admin only)
+ */
+export const ListClientsResponseItem = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string(),
+  "emailOptIn": zod.boolean(),
+  "whatsappOptIn": zod.boolean(),
+  "smsOptIn": zod.boolean(),
+  "privateNotes": zod.string().nullish(),
+  "appointmentCount": zod.int(),
+  "completedCount": zod.int(),
+  "recordedSpend": zod.number(),
+  "lastAppointmentDate": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListClientsResponse = zod.array(ListClientsResponseItem)
+
+
+/**
+ * @summary Create a client profile (admin only)
+ */
+export const createClientBodyNameMin = 1;
+
+
+
+export const CreateClientBody = zod.object({
+  "name": zod.string().min(createClientBodyNameMin),
+  "email": zod.email(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string().optional(),
+  "emailOptIn": zod.boolean().optional(),
+  "whatsappOptIn": zod.boolean().optional(),
+  "smsOptIn": zod.boolean().optional(),
+  "privateNotes": zod.string().nullish()
+})
+
+export const CreateClientResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string(),
+  "emailOptIn": zod.boolean(),
+  "whatsappOptIn": zod.boolean(),
+  "smsOptIn": zod.boolean(),
+  "privateNotes": zod.string().nullish(),
+  "appointmentCount": zod.int(),
+  "completedCount": zod.int(),
+  "recordedSpend": zod.number(),
+  "lastAppointmentDate": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get client profile and appointment history (admin only)
+ */
+export const GetClientParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const getClientResponseAppointmentsItemSelectedAddonsItemNameMin = 1;
+
+
+
+export const GetClientResponse = zod.object({
+  "client": zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string(),
+  "emailOptIn": zod.boolean(),
+  "whatsappOptIn": zod.boolean(),
+  "smsOptIn": zod.boolean(),
+  "privateNotes": zod.string().nullish(),
+  "appointmentCount": zod.int(),
+  "completedCount": zod.int(),
+  "recordedSpend": zod.number(),
+  "lastAppointmentDate": zod.string().nullish(),
+  "createdAt": zod.string()
+}),
+  "appointments": zod.array(zod.object({
+  "id": zod.int(),
+  "bookingReference": zod.string().nullish(),
+  "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
+  "staffId": zod.int().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string(),
+  "clientPhone": zod.string().nullish(),
+  "serviceId": zod.int().nullish(),
+  "serviceCategory": zod.string(),
+  "serviceName": zod.string(),
+  "selectedAddons": zod.array(zod.object({
+  "name": zod.string().min(getClientResponseAppointmentsItemSelectedAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "preferredDate": zod.string(),
+  "preferredTimeWindow": zod.string(),
+  "startTime": zod.string().nullish(),
+  "endTime": zod.string().nullish(),
+  "startAt": zod.string().nullish(),
+  "endAt": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "bufferMinutes": zod.int(),
+  "totalPriceAmount": zod.number().nullish(),
+  "currency": zod.string(),
+  "priceLabel": zod.string().nullish(),
+  "depositRequired": zod.boolean(),
+  "depositAmount": zod.number().nullish(),
+  "policyAccepted": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "rescheduleRequestedDate": zod.string().nullish(),
+  "rescheduleRequestedTime": zod.string().nullish(),
+  "rescheduleReason": zod.string().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "status": zod.string(),
+  "adminNotes": zod.string().nullish(),
+  "emailSent": zod.boolean().optional(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Update client contact details, preferences, or private notes (admin only)
+ */
+export const UpdateClientParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateClientBodyNameMin = 1;
+
+
+
+export const UpdateClientBody = zod.object({
+  "name": zod.string().min(updateClientBodyNameMin).optional(),
+  "email": zod.email().optional(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string().optional(),
+  "emailOptIn": zod.boolean().optional(),
+  "whatsappOptIn": zod.boolean().optional(),
+  "smsOptIn": zod.boolean().optional(),
+  "privateNotes": zod.string().nullish()
+})
+
+export const UpdateClientResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "preferredContactMethod": zod.string(),
+  "emailOptIn": zod.boolean(),
+  "whatsappOptIn": zod.boolean(),
+  "smsOptIn": zod.boolean(),
+  "privateNotes": zod.string().nullish(),
+  "appointmentCount": zod.int(),
+  "completedCount": zod.int(),
+  "recordedSpend": zod.number(),
+  "lastAppointmentDate": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a client profile (admin only)
+ */
+export const DeleteClientParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteClientResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+
+/**
+ * @summary Get appointments, popular services, customer retention, and recorded revenue report (admin only)
+ */
+export const GetAdminReportsQueryParams = zod.object({
+  "from": zod.coerce.string().optional(),
+  "to": zod.coerce.string().optional()
+})
+
+export const getAdminReportsResponseAppointmentsItemSelectedAddonsItemNameMin = 1;
+
+
+
+export const GetAdminReportsResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "currency": zod.string(),
+  "totalAppointments": zod.int(),
+  "completedCount": zod.int(),
+  "cancelledCount": zod.int(),
+  "noShowCount": zod.int(),
+  "pendingCount": zod.int(),
+  "confirmedCount": zod.int(),
+  "estimatedRevenue": zod.number(),
+  "recordedRevenue": zod.number(),
+  "newCustomersCount": zod.int(),
+  "returningCustomersCount": zod.int(),
+  "popularServices": zod.array(zod.object({
+  "serviceName": zod.string(),
+  "category": zod.string(),
+  "count": zod.int(),
+  "recordedRevenue": zod.number()
+})),
+  "appointments": zod.array(zod.object({
+  "id": zod.int(),
+  "bookingReference": zod.string().nullish(),
+  "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
+  "staffId": zod.int().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string(),
+  "clientPhone": zod.string().nullish(),
+  "serviceId": zod.int().nullish(),
+  "serviceCategory": zod.string(),
+  "serviceName": zod.string(),
+  "selectedAddons": zod.array(zod.object({
+  "name": zod.string().min(getAdminReportsResponseAppointmentsItemSelectedAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "preferredDate": zod.string(),
+  "preferredTimeWindow": zod.string(),
+  "startTime": zod.string().nullish(),
+  "endTime": zod.string().nullish(),
+  "startAt": zod.string().nullish(),
+  "endAt": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "bufferMinutes": zod.int(),
+  "totalPriceAmount": zod.number().nullish(),
+  "currency": zod.string(),
+  "priceLabel": zod.string().nullish(),
+  "depositRequired": zod.boolean(),
+  "depositAmount": zod.number().nullish(),
+  "policyAccepted": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "rescheduleRequestedDate": zod.string().nullish(),
+  "rescheduleRequestedTime": zod.string().nullish(),
+  "rescheduleReason": zod.string().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "status": zod.string(),
+  "adminNotes": zod.string().nullish(),
+  "emailSent": zod.boolean().optional(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary List recent administrative audit logs (admin only)
+ */
+export const ListAuditLogsResponseItem = zod.object({
+  "id": zod.int(),
+  "actorEmail": zod.string().nullish(),
+  "action": zod.string(),
+  "entityType": zod.string(),
+  "entityId": zod.string().nullish(),
+  "summary": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListAuditLogsResponse = zod.array(ListAuditLogsResponseItem)
+
+
+/**
  * @summary Get studio admin dashboard overview, setup checklist, and recent activity
  */
+export const getAdminSummaryResponseTodayAppointmentsItemSelectedAddonsItemNameMin = 1;
+
 export const getAdminSummaryResponseRecentBookingsItemSelectedAddonsItemNameMin = 1;
 
 
 
 export const GetAdminSummaryResponse = zod.object({
+  "todayAppointmentsCount": zod.int(),
+  "upcomingAppointmentsCount": zod.int(),
   "pendingBookingsCount": zod.int(),
   "confirmedBookingsCount": zod.int(),
+  "completedBookingsCount": zod.int(),
   "unreadInquiriesCount": zod.int(),
   "activeServicesCount": zod.int(),
   "galleryCount": zod.int(),
   "publishedReviewsCount": zod.int(),
+  "estimatedBookedRevenue": zod.number(),
+  "recordedRevenue": zod.number(),
+  "currency": zod.string(),
   "setupChecklist": zod.object({
   "hasLogo": zod.boolean(),
   "hasContactDetails": zod.boolean(),
@@ -1678,10 +2093,56 @@ export const GetAdminSummaryResponse = zod.object({
   "hasPricing": zod.boolean(),
   "hasReviews": zod.boolean()
 }),
+  "todayAppointments": zod.array(zod.object({
+  "id": zod.int(),
+  "bookingReference": zod.string().nullish(),
+  "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
+  "staffId": zod.int().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string(),
+  "clientPhone": zod.string().nullish(),
+  "serviceId": zod.int().nullish(),
+  "serviceCategory": zod.string(),
+  "serviceName": zod.string(),
+  "selectedAddons": zod.array(zod.object({
+  "name": zod.string().min(getAdminSummaryResponseTodayAppointmentsItemSelectedAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "preferredDate": zod.string(),
+  "preferredTimeWindow": zod.string(),
+  "startTime": zod.string().nullish(),
+  "endTime": zod.string().nullish(),
+  "startAt": zod.string().nullish(),
+  "endAt": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "bufferMinutes": zod.int(),
+  "totalPriceAmount": zod.number().nullish(),
+  "currency": zod.string(),
+  "priceLabel": zod.string().nullish(),
+  "depositRequired": zod.boolean(),
+  "depositAmount": zod.number().nullish(),
+  "policyAccepted": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "rescheduleRequestedDate": zod.string().nullish(),
+  "rescheduleRequestedTime": zod.string().nullish(),
+  "rescheduleReason": zod.string().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "status": zod.string(),
+  "adminNotes": zod.string().nullish(),
+  "emailSent": zod.boolean().optional(),
+  "createdAt": zod.string()
+})),
   "recentBookings": zod.array(zod.object({
   "id": zod.int(),
   "bookingReference": zod.string().nullish(),
   "managementToken": zod.string().nullish(),
+  "clientId": zod.int().nullish(),
   "staffId": zod.int().nullish(),
   "clientName": zod.string(),
   "clientEmail": zod.string(),
@@ -1709,6 +2170,9 @@ export const GetAdminSummaryResponse = zod.object({
   "depositAmount": zod.number().nullish(),
   "policyAccepted": zod.boolean(),
   "paymentStatus": zod.string(),
+  "amountPaid": zod.number(),
+  "paymentMethod": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
   "rescheduleRequestedDate": zod.string().nullish(),
   "rescheduleRequestedTime": zod.string().nullish(),
   "rescheduleReason": zod.string().nullish(),

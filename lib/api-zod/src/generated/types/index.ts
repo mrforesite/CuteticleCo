@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminBookingCreateInput';
+export * from './adminReportResponse';
 export * from './adminSummary';
+export * from './auditLogEntry';
 export * from './authStatus';
 export * from './availableSlot';
 export * from './blockedTime';
@@ -18,7 +21,11 @@ export * from './bookingRequest';
 export * from './bookingRescheduleInput';
 export * from './bookingUpdate';
 export * from './businessHourEntry';
+export * from './clientDetailResponse';
+export * from './clientInput';
+export * from './clientProfile';
 export * from './clientReview';
+export * from './clientUpdate';
 export * from './contactInquiry';
 export * from './dailyBreakEntry';
 export * from './deleteConfirmation';
@@ -28,6 +35,7 @@ export * from './faqUpdate';
 export * from './galleryItem';
 export * from './galleryItemInput';
 export * from './galleryItemUpdate';
+export * from './getAdminReportsParams';
 export * from './getBookingAvailabilityParams';
 export * from './healthStatus';
 export * from './inquiryInput';
@@ -44,6 +52,7 @@ export * from './listReviewsParams';
 export * from './listServiceCategoriesParams';
 export * from './listServicesParams';
 export * from './managedBookingResponse';
+export * from './popularServiceStat';
 export * from './reorderItemsInput';
 export * from './reorderItemsInputItemsItem';
 export * from './reviewInput';

@@ -18,6 +18,17 @@ export interface StudioSettingsUpdate {
   /** @nullable */
   founderPhotoPath?: string | null;
   /** @nullable */
+  heroHeadline?: string | null;
+  /** @nullable */
+  heroSubheadline?: string | null;
+  /** @nullable */
+  heroImageUrl?: string | null;
+  announcementEnabled?: boolean;
+  /** @nullable */
+  announcementText?: string | null;
+  /** @nullable */
+  announcementLink?: string | null;
+  /** @nullable */
   tagline?: string | null;
   /** @nullable */
   aboutSummary?: string | null;

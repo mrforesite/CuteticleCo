@@ -1,4 +1,5 @@
 import { boolean, doublePrecision, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { clientsTable } from "./clients";
 import { staffMembersTable } from "./staffMembers";
 import { studioServicesTable, type ServiceAddonRow } from "./studioServices";
 
@@ -6,6 +7,9 @@ export const bookingRequestsTable = pgTable("booking_requests", {
   id: serial("id").primaryKey(),
   bookingReference: text("booking_reference").unique(),
   managementToken: text("management_token").unique(),
+  clientId: integer("client_id").references(() => clientsTable.id, {
+    onDelete: "set null",
+  }),
   staffId: integer("staff_id").references(() => staffMembersTable.id, {
     onDelete: "set null",
   }),
@@ -37,6 +41,9 @@ export const bookingRequestsTable = pgTable("booking_requests", {
   policyAccepted: boolean("policy_accepted").notNull().default(false),
   policyAcceptedAt: timestamp("policy_accepted_at", { withTimezone: true }),
   paymentStatus: text("payment_status").notNull().default("not_required"),
+  amountPaid: doublePrecision("amount_paid").notNull().default(0),
+  paymentMethod: text("payment_method"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
   rescheduleRequestedDate: text("reschedule_requested_date"),
   rescheduleRequestedTime: text("reschedule_requested_time"),
   rescheduleReason: text("reschedule_reason"),

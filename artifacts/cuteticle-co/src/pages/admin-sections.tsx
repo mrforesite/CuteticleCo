@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, Plus, Pencil, Trash2, Upload, ImageOff, Star, Mail, CalendarDays, RefreshCw, ArrowUp, ArrowDown } from "lucide-react";
+import { Check, Circle, Plus, Pencil, Trash2, Upload, ImageOff, Star, Mail, MessageCircle, CalendarDays, RefreshCw, ArrowUp, ArrowDown, ShieldCheck } from "lucide-react";
 import {
   useGetAdminSummary, getGetAdminSummaryQueryKey,
   useGetStudioSettings, getGetStudioSettingsQueryKey, useUpdateStudioSettings,
+  useListAuditLogs,
   useListGalleryItems, getListGalleryItemsQueryKey, useCreateGalleryItem, useUpdateGalleryItem, useDeleteGalleryItem, useReorderGalleryItems,
   useListReviews, getListReviewsQueryKey, useCreateReview, useUpdateReview, useDeleteReview,
   useListInquiries, getListInquiriesQueryKey, useUpdateInquiry, useDeleteInquiry,
@@ -227,7 +228,38 @@ export function SettingsSection() {
         </Panel>
         <div className="flex justify-end"><button type="submit" className="btn-primary" disabled={update.isPending} data-testid="button-save-settings">{update.isPending ? "Saving..." : "Save settings"}</button></div>
       </form>
+      <AuditLogsPanel />
     </div>
+  );
+}
+
+function AuditLogsPanel() {
+  const { data: logs, isLoading } = useListAuditLogs();
+  return (
+    <Panel eyebrow="Security & Accountability" title="Recent administrative activity">
+      {isLoading ? (
+        <Skeletons n={2} />
+      ) : !logs?.length ? (
+        <p className="text-sm text-espresso/60">No administrative actions logged yet.</p>
+      ) : (
+        <div className="divide-y divide-border rounded-2xl border border-border text-xs">
+          {logs.slice(0, 15).map((log) => (
+            <div key={log.id} className="flex flex-col gap-1 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck size={14} className="mt-0.5 shrink-0 text-gold" />
+                <div>
+                  <p className="text-espresso">{log.summary}</p>
+                  <p className="text-[0.68rem] text-taupe">
+                    {log.action} {log.actorEmail ? `· ${log.actorEmail}` : ""}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[0.68rem] text-espresso/45">{fmt(log.createdAt)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -412,10 +444,16 @@ export function InquiriesSection() {
       </div>
       {isLoading ? <Skeletons /> : !data?.length ? <Empty title="Inbox is clear" text="Messages from the contact form will arrive here." /> : (
         <div className="space-y-3">
-          {data.map((q) => (
+          {data.map((q) => {
+            const waDigits = q.phone?.replace(/[^\d]/g, "") || "";
+            return (
             <div key={q.id} className="rounded-2xl border border-border p-5" data-testid={`row-inquiry-${q.id}`}>
               <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                <div className="flex items-center gap-3"><p className="font-serif text-xl text-espresso">{q.subject}</p><StatusPill status={q.status} /></div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p className="font-serif text-xl text-espresso">{q.subject}</p>
+                  <span className="rounded-full bg-ivory px-2.5 py-0.5 text-[0.65rem] uppercase tracking-wider text-taupe">{q.category}</span>
+                  <StatusPill status={q.status} />
+                </div>
                 <p className="text-xs text-espresso/45">{fmt(q.createdAt)}</p>
               </div>
               <p className="mt-1 text-sm text-espresso/65">{q.name} · <a href={`mailto:${q.email}`} className="hover:text-gold">{q.email}</a>{q.phone ? ` · ${q.phone}` : ""}</p>
@@ -424,13 +462,17 @@ export function InquiriesSection() {
                 {["read", "replied", "archived"].filter((s) => s !== q.status).map((s) => (
                   <button key={s} type="button" className="rounded-full border border-border px-4 py-2 text-xs uppercase tracking-wider text-espresso/70 hover:border-gold" onClick={() => set(q.id, s)} data-testid={`button-inquiry-${s}-${q.id}`}>Mark {s}</button>
                 ))}
-                <a href={`mailto:${q.email}?subject=${encodeURIComponent("Re: " + q.subject)}`} className="rounded-full bg-espresso px-4 py-2 text-xs uppercase tracking-wider text-ivory" onClick={() => set(q.id, "replied")} data-testid={`link-reply-${q.id}`}>Reply</a>
+                <a href={`mailto:${q.email}?subject=${encodeURIComponent("Re: " + q.subject)}`} className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs uppercase tracking-wider text-ivory" onClick={() => set(q.id, "replied")} data-testid={`link-reply-${q.id}`}><Mail size={12} /> Reply Email</a>
+                {waDigits && (
+                  <a href={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi ${q.name}, thank you for contacting The Cuteticle Co. regarding "${q.subject}".`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/30 bg-emerald-50 px-4 py-2 text-xs uppercase tracking-wider text-emerald-900 hover:bg-emerald-100" onClick={() => set(q.id, "replied")} data-testid={`link-reply-whatsapp-${q.id}`}><MessageCircle size={12} /> WhatsApp</a>
+                )}
                 <ConfirmDelete label="this inquiry" onConfirm={() => del.mutate({ id: q.id }, { onSuccess: () => inv(key) })}>
                   <button type="button" className={iconBtn} aria-label="Delete" data-testid={`button-delete-inquiry-${q.id}`}><Trash2 size={13} /></button>
                 </ConfirmDelete>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Panel>

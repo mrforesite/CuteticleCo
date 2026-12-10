@@ -14,4 +14,8 @@ export interface BookingUpdate {
   preferredTimeWindow?: string;
   /** @nullable */
   startTime?: string | null;
+  amountPaid?: number;
+  /** @nullable */
+  paymentMethod?: string | null;
+  paymentStatus?: string;
 }

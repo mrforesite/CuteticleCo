@@ -13,6 +13,16 @@ import { requireAdmin } from "../middlewares/auth";
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/svg+xml",
+  "image/gif",
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
 router.post(
   "/storage/uploads/request-url",
   requireAdmin,
@@ -23,8 +33,21 @@ router.post(
       return;
     }
 
+    const { name, size, contentType } = parsed.data;
+    if (!ALLOWED_IMAGE_TYPES.has(contentType.toLowerCase())) {
+      res.status(400).json({
+        error: "Only image uploads (JPG, PNG, WEBP, SVG, GIF) are permitted.",
+      });
+      return;
+    }
+    if (size > MAX_UPLOAD_BYTES) {
+      res.status(400).json({
+        error: "Image file size must be 10 MB or smaller.",
+      });
+      return;
+    }
+
     try {
-      const { name, size, contentType } = parsed.data;
 
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       const objectPath =

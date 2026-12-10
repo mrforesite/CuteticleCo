@@ -1,4 +1,6 @@
 export * from "./adminUsers";
+export * from "./auditLogs";
+export * from "./clients";
 export * from "./studioSettings";
 export * from "./staffMembers";
 export * from "./blockedTimes";

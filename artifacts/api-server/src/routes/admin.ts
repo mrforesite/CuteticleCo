@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { desc } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
+import { ACTIVE_BOOKING_STATUSES, getTodayDateString } from "../lib/bookingEngine";
 import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
 import { formatBooking } from "./bookings";
@@ -44,15 +45,50 @@ router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) =
     ]);
 
     const settings = settingsRows[0];
-    const pendingBookingsCount = bookings.filter((b) => b.status === "pending").length;
+    const tz = settings?.timezone || "America/Port_of_Spain";
+    const currency = settings?.defaultCurrency || "TTD";
+    const todayStr = getTodayDateString(tz);
+
+    const todayAppointments = bookings
+      .filter(
+        (b) =>
+          b.preferredDate === todayStr &&
+          b.status !== "cancelled" &&
+          b.status !== "no_show",
+      )
+      .sort((a, b) => (a.startTime || "").localeCompare(b.startTime || ""));
+
+    const upcomingAppointmentsCount = bookings.filter(
+      (b) =>
+        b.preferredDate >= todayStr && ACTIVE_BOOKING_STATUSES.has(b.status),
+    ).length;
+
+    const pendingBookingsCount = bookings.filter(
+      (b) => b.status === "pending",
+    ).length;
     const confirmedBookingsCount = bookings.filter(
       (b) => b.status === "confirmed",
+    ).length;
+    const completedBookingsCount = bookings.filter(
+      (b) => b.status === "completed",
     ).length;
     const unreadInquiriesCount = inquiries.filter(
       (i) => i.status === "new" || i.status === "unread",
     ).length;
     const activeServicesCount = services.filter((s) => s.isActive).length;
     const publishedReviewsCount = reviews.filter((r) => r.isPublished).length;
+
+    const estimatedBookedRevenue =
+      Math.round(
+        bookings
+          .filter((b) => b.status !== "cancelled" && b.status !== "no_show")
+          .reduce((sum, b) => sum + Number(b.totalPriceAmount || 0), 0) * 100,
+      ) / 100;
+
+    const recordedRevenue =
+      Math.round(
+        bookings.reduce((sum, b) => sum + Number(b.amountPaid || 0), 0) * 100,
+      ) / 100;
 
     const hasLogo = Boolean(settings?.logoObjectPath);
     const hasContactDetails = Boolean(
@@ -70,12 +106,18 @@ router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) =
 
     res.json(
       GetAdminSummaryResponse.parse({
+        todayAppointmentsCount: todayAppointments.length,
+        upcomingAppointmentsCount,
         pendingBookingsCount,
         confirmedBookingsCount,
+        completedBookingsCount,
         unreadInquiriesCount,
         activeServicesCount,
         galleryCount: gallery.length,
         publishedReviewsCount,
+        estimatedBookedRevenue,
+        recordedRevenue,
+        currency,
         setupChecklist: {
           hasLogo,
           hasContactDetails,
@@ -83,6 +125,7 @@ router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) =
           hasPricing,
           hasReviews,
         },
+        todayAppointments: todayAppointments.map((b) => formatBooking(b)),
         recentBookings: bookings.slice(0, 5).map((b) => formatBooking(b)),
         recentInquiries: inquiries.slice(0, 5).map(formatInquiry),
       }),

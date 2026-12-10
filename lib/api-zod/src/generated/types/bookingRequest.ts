@@ -14,6 +14,8 @@ export interface BookingRequest {
   /** @nullable */
   managementToken?: string | null;
   /** @nullable */
+  clientId?: number | null;
+  /** @nullable */
   staffId?: number | null;
   clientName: string;
   clientEmail: string;
@@ -47,6 +49,11 @@ export interface BookingRequest {
   depositAmount?: number | null;
   policyAccepted: boolean;
   paymentStatus: string;
+  amountPaid: number;
+  /** @nullable */
+  paymentMethod?: string | null;
+  /** @nullable */
+  paidAt?: string | null;
   /** @nullable */
   rescheduleRequestedDate?: string | null;
   /** @nullable */

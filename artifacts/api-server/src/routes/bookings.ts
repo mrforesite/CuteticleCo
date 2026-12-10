@@ -2,6 +2,8 @@ import {
   CancelManagedBookingBody,
   CancelManagedBookingParams,
   CancelManagedBookingResponse,
+  CreateAdminBookingBody,
+  CreateAdminBookingResponse,
   CreateBlockedTimeBody,
   CreateBlockedTimeResponse,
   CreateBookingBody,
@@ -48,9 +50,11 @@ import {
   parseTimeToMinutes,
   zonedDateTimeToUtc,
 } from "../lib/bookingEngine";
+import { recordAuditLog } from "../lib/auditLog";
 import { sendBookingConfirmationEmail } from "../lib/emailNotifications";
 import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
+import { upsertClientForBooking } from "./clients";
 
 const router: IRouter = Router();
 
@@ -62,6 +66,7 @@ export function formatBooking(
     id: row.id,
     bookingReference: row.bookingReference ?? null,
     managementToken: row.managementToken ?? null,
+    clientId: row.clientId ?? null,
     staffId: row.staffId ?? null,
     clientName: row.clientName,
     clientEmail: row.clientEmail,
@@ -85,6 +90,9 @@ export function formatBooking(
     depositAmount: row.depositAmount ?? null,
     policyAccepted: Boolean(row.policyAccepted),
     paymentStatus: row.paymentStatus || "not_required",
+    amountPaid: Number(row.amountPaid || 0),
+    paymentMethod: row.paymentMethod ?? null,
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     rescheduleRequestedDate: row.rescheduleRequestedDate ?? null,
     rescheduleRequestedTime: row.rescheduleRequestedTime ?? null,
     rescheduleReason: row.rescheduleReason ?? null,
@@ -863,12 +871,18 @@ router.post("/bookings", async (req: Request, res: Response) => {
         : "pending";
       const bookingReference = generateBookingReference(d.preferredDate);
       const managementToken = generateManagementToken();
+      const clientId = await upsertClientForBooking({
+        name: d.clientName,
+        email: d.clientEmail,
+        phone: d.clientPhone,
+      });
 
       const [created] = await tx
         .insert(bookingRequestsTable)
         .values({
           bookingReference,
           managementToken,
+          clientId,
           staffId,
           clientName: d.clientName.trim(),
           clientEmail: d.clientEmail.trim(),
@@ -939,6 +953,131 @@ router.post("/bookings", async (req: Request, res: Response) => {
   }
 });
 
+router.post(
+  "/admin/bookings",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      await ensureDefaultStudioData();
+      const parsed = CreateAdminBookingBody.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Please fill in all required appointment details." });
+        return;
+      }
+
+      const d = parsed.data;
+      const [settings] = await db.select().from(studioSettingsTable).limit(1);
+      const tz = settings?.timezone || "America/Port_of_Spain";
+      const currency = settings?.defaultCurrency || "TTD";
+      const staffId = await getDefaultStaffId();
+      const clientId = await upsertClientForBooking({
+        name: d.clientName,
+        email: d.clientEmail,
+        phone: d.clientPhone,
+      });
+
+      let serviceRow: typeof studioServicesTable.$inferSelect | null = null;
+      if (d.serviceId) {
+        const [found] = await db
+          .select()
+          .from(studioServicesTable)
+          .where(eq(studioServicesTable.id, d.serviceId))
+          .limit(1);
+        if (found) serviceRow = found;
+      }
+
+      const duration = d.durationMinutes || serviceRow?.durationMinutes || 60;
+      const totalPriceAmount =
+        d.totalPriceAmount != null && d.totalPriceAmount > 0
+          ? d.totalPriceAmount
+          : serviceRow?.priceAmount && serviceRow.priceAmount > 0
+            ? serviceRow.priceAmount
+            : null;
+      const priceLabel = formatComputedTotalLabel(
+        totalPriceAmount,
+        totalPriceAmount ? "fixed" : "on_request",
+        currency,
+      );
+
+      let startTime: string | null = d.startTime ?? null;
+      let endTime: string | null = null;
+      let startAt: Date | null = null;
+      let endAt: Date | null = null;
+      let preferredTimeWindow = "Flexible";
+
+      if (startTime) {
+        const mins = parseTimeToMinutes(startTime);
+        if (mins != null) {
+          startAt = zonedDateTimeToUtc(d.preferredDate, startTime, tz);
+          endAt = new Date(startAt.getTime() + duration * 60 * 1000);
+          endTime = minutesToTimeString(mins + duration);
+          preferredTimeWindow = formatTimeLabel(startTime);
+        }
+      }
+
+      const status =
+        d.status && (ALL_BOOKING_STATUSES as readonly string[]).includes(d.status)
+          ? d.status
+          : "confirmed";
+
+      const [created] = await db
+        .insert(bookingRequestsTable)
+        .values({
+          bookingReference: generateBookingReference(d.preferredDate),
+          managementToken: generateManagementToken(),
+          clientId,
+          staffId,
+          clientName: d.clientName.trim(),
+          clientEmail: d.clientEmail.trim(),
+          clientPhone: d.clientPhone?.trim() || null,
+          serviceId: serviceRow?.id ?? null,
+          serviceCategory: serviceRow?.category ?? d.serviceCategory,
+          serviceName: serviceRow?.name ?? d.serviceName,
+          selectedAddons: [],
+          preferredDate: d.preferredDate,
+          preferredTimeWindow,
+          startTime,
+          endTime,
+          startAt,
+          endAt,
+          durationMinutes: duration,
+          bufferMinutes: settings?.bufferMinutes ?? 15,
+          totalPriceAmount,
+          currency,
+          priceLabel,
+          depositRequired: false,
+          policyAccepted: true,
+          policyAcceptedAt: new Date(),
+          paymentStatus: "unpaid",
+          notes: d.notes?.trim() || null,
+          adminNotes: d.adminNotes?.trim() || null,
+          status,
+        })
+        .returning();
+
+      await recordAuditLog({
+        req,
+        action: "booking.create_manual",
+        entityType: "booking",
+        entityId: created.id,
+        summary: `Manually scheduled ${created.serviceName} for ${created.clientName} on ${created.preferredDate}`,
+      });
+
+      res.status(201).json(CreateAdminBookingResponse.parse(formatBooking(created)));
+    } catch (err: unknown) {
+      const pgCode = (err as { code?: string })?.code;
+      if (pgCode === "23P01") {
+        res.status(409).json({
+          error: "That appointment time overlaps with another active booking.",
+        });
+        return;
+      }
+      req.log.error({ err }, "Error creating manual admin booking");
+      res.status(500).json({ error: "Failed to create appointment" });
+    }
+  },
+);
+
 router.patch(
   "/bookings/:id",
   requireAdmin,
@@ -977,6 +1116,20 @@ router.patch(
       if (d.preferredDate !== undefined) patch.preferredDate = d.preferredDate;
       if (d.preferredTimeWindow !== undefined)
         patch.preferredTimeWindow = d.preferredTimeWindow;
+      if (d.amountPaid !== undefined) {
+        patch.amountPaid = Math.max(0, d.amountPaid);
+        patch.paidAt = d.amountPaid > 0 ? new Date() : null;
+        if (d.paymentStatus === undefined) {
+          patch.paymentStatus =
+            d.amountPaid > 0
+              ? existing.totalPriceAmount && d.amountPaid < existing.totalPriceAmount
+                ? "partial"
+                : "paid"
+              : "unpaid";
+        }
+      }
+      if (d.paymentMethod !== undefined) patch.paymentMethod = d.paymentMethod;
+      if (d.paymentStatus !== undefined) patch.paymentStatus = d.paymentStatus;
 
       if (d.startTime !== undefined) {
         const [settings] = await db.select().from(studioSettingsTable).limit(1);
@@ -1000,6 +1153,14 @@ router.patch(
         .set(patch)
         .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
         .returning();
+
+      await recordAuditLog({
+        req,
+        action: "booking.update",
+        entityType: "booking",
+        entityId: updated.id,
+        summary: `Updated booking ${updated.bookingReference ?? `#${updated.id}`} (${updated.clientName}) — status: ${updated.status}${d.amountPaid !== undefined ? `, payment recorded: ${updated.currency} ${updated.amountPaid}` : ""}`,
+      });
 
       res.json(UpdateBookingResponse.parse(formatBooking(updated)));
     } catch (err: unknown) {
@@ -1036,6 +1197,14 @@ router.delete(
         res.status(404).json({ error: "Booking request not found" });
         return;
       }
+
+      await recordAuditLog({
+        req,
+        action: "booking.delete",
+        entityType: "booking",
+        entityId: deleted.id,
+        summary: `Deleted booking ${deleted.bookingReference ?? `#${deleted.id}`} for ${deleted.clientName}`,
+      });
 
       res.json(DeleteBookingResponse.parse({ deleted: true, id: deleted.id }));
     } catch (err) {

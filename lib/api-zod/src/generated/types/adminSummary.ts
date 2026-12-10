@@ -10,13 +10,20 @@ import type { ContactInquiry } from './contactInquiry';
 import type { SetupChecklist } from './setupChecklist';
 
 export interface AdminSummary {
+  todayAppointmentsCount: number;
+  upcomingAppointmentsCount: number;
   pendingBookingsCount: number;
   confirmedBookingsCount: number;
+  completedBookingsCount: number;
   unreadInquiriesCount: number;
   activeServicesCount: number;
   galleryCount: number;
   publishedReviewsCount: number;
+  estimatedBookedRevenue: number;
+  recordedRevenue: number;
+  currency: string;
   setupChecklist: SetupChecklist;
+  todayAppointments: BookingRequest[];
   recentBookings: BookingRequest[];
   recentInquiries: ContactInquiry[];
 }

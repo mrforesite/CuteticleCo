@@ -185,7 +185,13 @@ export default function Home() {
               className="mt-5 font-serif text-[3rem] leading-[1.04] tracking-tight text-espresso sm:text-6xl lg:text-[4.8rem]"
               data-testid="text-hero-headline"
             >
-              A little time <em className="text-gold">for you.</em>
+              {settings?.heroHeadline ? (
+                settings.heroHeadline
+              ) : (
+                <>
+                  A little time <em className="text-gold">for you.</em>
+                </>
+              )}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -194,9 +200,8 @@ export default function Home() {
               className="mt-6 max-w-lg text-base leading-relaxed text-espresso/75 sm:text-lg"
               data-testid="text-hero-subtitle"
             >
-              Life gets busy. At The Cuteticle Co., we create a moment just for
-              you. Discover personalised beauty services designed to help you
-              look and feel your best.
+              {settings?.heroSubheadline ||
+                "Life gets busy. At The Cuteticle Co., we create a moment just for you. Discover personalised beauty services designed to help you look and feel your best."}
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -239,7 +244,11 @@ export default function Home() {
               className="relative mx-auto max-w-lg overflow-hidden rounded-t-[999px] rounded-b-[2rem] border border-gold/30 bg-white/60 p-2.5 shadow-sm lg:ml-auto lg:max-w-none"
             >
               <img
-                src={img("hero-editorial.jpg")}
+                src={
+                  settings?.heroImageUrl
+                    ? resolveImage(settings.heroImageUrl)
+                    : img("hero-editorial.jpg")
+                }
                 alt="Editorial beauty portrait with a refined nude manicure in warm natural sunlight"
                 className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover"
               />

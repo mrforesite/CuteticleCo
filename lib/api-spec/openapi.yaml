@@ -1221,6 +1221,179 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /admin/bookings:
+    post:
+      operationId: createAdminBooking
+      tags: [bookings]
+      summary: Manually create an appointment as administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBookingCreateInput"
+      responses:
+        "201":
+          description: Created appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingRequest"
+        "400":
+          description: Invalid appointment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Time slot overlaps an existing booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/clients:
+    get:
+      operationId: listClients
+      tags: [admin]
+      summary: List studio clients with appointment count and recorded spending (admin only)
+      responses:
+        "200":
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClientProfile"
+    post:
+      operationId: createClient
+      tags: [admin]
+      summary: Create a client profile (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "201":
+          description: Created client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientProfile"
+        "400":
+          description: Invalid client details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/clients/{id}:
+    get:
+      operationId: getClient
+      tags: [admin]
+      summary: Get client profile and appointment history (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Client detail with history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDetailResponse"
+        "404":
+          description: Client not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      operationId: updateClient
+      tags: [admin]
+      summary: Update client contact details, preferences, or private notes (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientUpdate"
+      responses:
+        "200":
+          description: Updated client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientProfile"
+    delete:
+      operationId: deleteClient
+      tags: [admin]
+      summary: Delete a client profile (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+
+  /admin/reports:
+    get:
+      operationId: getAdminReports
+      tags: [admin]
+      summary: Get appointments, popular services, customer retention, and recorded revenue report (admin only)
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Studio report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminReportResponse"
+
+  /admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [admin]
+      summary: List recent administrative audit logs (admin only)
+      responses:
+        "200":
+          description: Recent audit log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLogEntry"
+
   /admin/summary:
     get:
       operationId: getAdminSummary
@@ -1439,6 +1612,18 @@ components:
           type: ["string", "null"]
         founderPhotoPath:
           type: ["string", "null"]
+        heroHeadline:
+          type: ["string", "null"]
+        heroSubheadline:
+          type: ["string", "null"]
+        heroImageUrl:
+          type: ["string", "null"]
+        announcementEnabled:
+          type: boolean
+        announcementText:
+          type: ["string", "null"]
+        announcementLink:
+          type: ["string", "null"]
         tagline:
           type: ["string", "null"]
         aboutSummary:
@@ -1520,6 +1705,18 @@ components:
         founderBio:
           type: ["string", "null"]
         founderPhotoPath:
+          type: ["string", "null"]
+        heroHeadline:
+          type: ["string", "null"]
+        heroSubheadline:
+          type: ["string", "null"]
+        heroImageUrl:
+          type: ["string", "null"]
+        announcementEnabled:
+          type: boolean
+        announcementText:
+          type: ["string", "null"]
+        announcementLink:
           type: ["string", "null"]
         tagline:
           type: ["string", "null"]
@@ -2151,6 +2348,7 @@ components:
         - depositRequired
         - policyAccepted
         - paymentStatus
+        - amountPaid
         - status
         - createdAt
       properties:
@@ -2160,6 +2358,8 @@ components:
           type: ["string", "null"]
         managementToken:
           type: ["string", "null"]
+        clientId:
+          type: ["integer", "null"]
         staffId:
           type: ["integer", "null"]
         clientName:
@@ -2208,6 +2408,12 @@ components:
           type: boolean
         paymentStatus:
           type: string
+        amountPaid:
+          type: number
+        paymentMethod:
+          type: ["string", "null"]
+        paidAt:
+          type: ["string", "null"]
         rescheduleRequestedDate:
           type: ["string", "null"]
         rescheduleRequestedTime:
@@ -2305,6 +2511,234 @@ components:
           type: string
         startTime:
           type: ["string", "null"]
+        amountPaid:
+          type: number
+        paymentMethod:
+          type: ["string", "null"]
+        paymentStatus:
+          type: string
+
+    AdminBookingCreateInput:
+      type: object
+      required: [clientName, clientEmail, serviceCategory, serviceName, preferredDate]
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+        clientEmail:
+          type: string
+          format: email
+        clientPhone:
+          type: ["string", "null"]
+        serviceId:
+          type: ["integer", "null"]
+        serviceCategory:
+          type: string
+          minLength: 1
+        serviceName:
+          type: string
+          minLength: 1
+        preferredDate:
+          type: string
+          minLength: 1
+        startTime:
+          type: ["string", "null"]
+        durationMinutes:
+          type: ["integer", "null"]
+        totalPriceAmount:
+          type: ["number", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        adminNotes:
+          type: ["string", "null"]
+
+    ClientProfile:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - preferredContactMethod
+        - emailOptIn
+        - whatsappOptIn
+        - smsOptIn
+        - appointmentCount
+        - completedCount
+        - recordedSpend
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        preferredContactMethod:
+          type: string
+        emailOptIn:
+          type: boolean
+        whatsappOptIn:
+          type: boolean
+        smsOptIn:
+          type: boolean
+        privateNotes:
+          type: ["string", "null"]
+        appointmentCount:
+          type: integer
+        completedCount:
+          type: integer
+        recordedSpend:
+          type: number
+        lastAppointmentDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ClientInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        phone:
+          type: ["string", "null"]
+        preferredContactMethod:
+          type: string
+        emailOptIn:
+          type: boolean
+        whatsappOptIn:
+          type: boolean
+        smsOptIn:
+          type: boolean
+        privateNotes:
+          type: ["string", "null"]
+
+    ClientUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        phone:
+          type: ["string", "null"]
+        preferredContactMethod:
+          type: string
+        emailOptIn:
+          type: boolean
+        whatsappOptIn:
+          type: boolean
+        smsOptIn:
+          type: boolean
+        privateNotes:
+          type: ["string", "null"]
+
+    ClientDetailResponse:
+      type: object
+      required: [client, appointments]
+      properties:
+        client:
+          $ref: "#/components/schemas/ClientProfile"
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingRequest"
+
+    PopularServiceStat:
+      type: object
+      required: [serviceName, category, count, recordedRevenue]
+      properties:
+        serviceName:
+          type: string
+        category:
+          type: string
+        count:
+          type: integer
+        recordedRevenue:
+          type: number
+
+    AdminReportResponse:
+      type: object
+      required:
+        - from
+        - to
+        - currency
+        - totalAppointments
+        - completedCount
+        - cancelledCount
+        - noShowCount
+        - pendingCount
+        - confirmedCount
+        - estimatedRevenue
+        - recordedRevenue
+        - newCustomersCount
+        - returningCustomersCount
+        - popularServices
+        - appointments
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        currency:
+          type: string
+        totalAppointments:
+          type: integer
+        completedCount:
+          type: integer
+        cancelledCount:
+          type: integer
+        noShowCount:
+          type: integer
+        pendingCount:
+          type: integer
+        confirmedCount:
+          type: integer
+        estimatedRevenue:
+          type: number
+        recordedRevenue:
+          type: number
+        newCustomersCount:
+          type: integer
+        returningCustomersCount:
+          type: integer
+        popularServices:
+          type: array
+          items:
+            $ref: "#/components/schemas/PopularServiceStat"
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingRequest"
+
+    AuditLogEntry:
+      type: object
+      required: [id, action, entityType, summary, createdAt]
+      properties:
+        id:
+          type: integer
+        actorEmail:
+          type: ["string", "null"]
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: ["string", "null"]
+        summary:
+          type: string
+        createdAt:
+          type: string
 
     ContactInquiry:
       type: object
@@ -2376,19 +2810,32 @@ components:
     AdminSummary:
       type: object
       required:
+        - todayAppointmentsCount
+        - upcomingAppointmentsCount
         - pendingBookingsCount
         - confirmedBookingsCount
+        - completedBookingsCount
         - unreadInquiriesCount
         - activeServicesCount
         - galleryCount
         - publishedReviewsCount
+        - estimatedBookedRevenue
+        - recordedRevenue
+        - currency
         - setupChecklist
+        - todayAppointments
         - recentBookings
         - recentInquiries
       properties:
+        todayAppointmentsCount:
+          type: integer
+        upcomingAppointmentsCount:
+          type: integer
         pendingBookingsCount:
           type: integer
         confirmedBookingsCount:
+          type: integer
+        completedBookingsCount:
           type: integer
         unreadInquiriesCount:
           type: integer
@@ -2398,8 +2845,18 @@ components:
           type: integer
         publishedReviewsCount:
           type: integer
+        estimatedBookedRevenue:
+          type: number
+        recordedRevenue:
+          type: number
+        currency:
+          type: string
         setupChecklist:
           $ref: "#/components/schemas/SetupChecklist"
+        todayAppointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingRequest"
         recentBookings:
           type: array
           items:

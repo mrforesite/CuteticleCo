@@ -6,6 +6,7 @@ import {
 import { db, studioSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
+import { recordAuditLog } from "../lib/auditLog";
 import { getPaymentGateway } from "../lib/paymentGateway";
 import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
@@ -22,6 +23,12 @@ export function formatStudioSettings(row: typeof studioSettingsTable.$inferSelec
     founderName: row.founderName,
     founderBio: row.founderBio ?? null,
     founderPhotoPath: row.founderPhotoPath ?? null,
+    heroHeadline: row.heroHeadline ?? null,
+    heroSubheadline: row.heroSubheadline ?? null,
+    heroImageUrl: row.heroImageUrl ?? null,
+    announcementEnabled: row.announcementEnabled,
+    announcementText: row.announcementText ?? null,
+    announcementLink: row.announcementLink ?? null,
     tagline: row.tagline ?? null,
     aboutSummary: row.aboutSummary ?? null,
     logoObjectPath: row.logoObjectPath ?? null,
@@ -101,6 +108,18 @@ router.patch(
       if (data.founderBio !== undefined) updatePayload.founderBio = data.founderBio;
       if (data.founderPhotoPath !== undefined)
         updatePayload.founderPhotoPath = data.founderPhotoPath;
+      if (data.heroHeadline !== undefined)
+        updatePayload.heroHeadline = data.heroHeadline;
+      if (data.heroSubheadline !== undefined)
+        updatePayload.heroSubheadline = data.heroSubheadline;
+      if (data.heroImageUrl !== undefined)
+        updatePayload.heroImageUrl = data.heroImageUrl;
+      if (data.announcementEnabled !== undefined)
+        updatePayload.announcementEnabled = data.announcementEnabled;
+      if (data.announcementText !== undefined)
+        updatePayload.announcementText = data.announcementText;
+      if (data.announcementLink !== undefined)
+        updatePayload.announcementLink = data.announcementLink;
       if (data.tagline !== undefined) updatePayload.tagline = data.tagline;
       if (data.aboutSummary !== undefined) updatePayload.aboutSummary = data.aboutSummary;
       if (data.logoObjectPath !== undefined) updatePayload.logoObjectPath = data.logoObjectPath;
@@ -191,6 +210,14 @@ router.patch(
         .set(updatePayload)
         .where(eq(studioSettingsTable.id, current.id))
         .returning();
+
+      await recordAuditLog({
+        req,
+        action: "settings.update",
+        entityType: "studio_settings",
+        entityId: updated.id,
+        summary: "Updated studio settings, branding, availability, or website content",
+      });
 
       res.json(UpdateStudioSettingsResponse.parse(formatStudioSettings(updated)));
     } catch (err) {

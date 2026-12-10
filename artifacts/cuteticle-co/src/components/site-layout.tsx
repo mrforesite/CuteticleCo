@@ -96,8 +96,28 @@ function Header() {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
+  const { data: settings } = useGetStudioSettings();
+
   return (
-    <header
+    <>
+      {settings?.announcementEnabled && settings.announcementText && (
+        <div
+          className="bg-espresso px-4 py-2.5 text-center text-xs tracking-[0.12em] text-ivory"
+          data-testid="banner-announcement"
+        >
+          {settings.announcementLink ? (
+            <Link
+              href={settings.announcementLink}
+              className="underline decoration-gold underline-offset-4 hover:text-gold"
+            >
+              {settings.announcementText}
+            </Link>
+          ) : (
+            <span>{settings.announcementText}</span>
+          )}
+        </div>
+      )}
+      <header
       className={`sticky top-0 z-50 transition-all duration-500 ${
         scrolled
           ? "border-b border-gold/20 bg-ivory/95 backdrop-blur-md"
@@ -192,6 +212,7 @@ function Header() {
         )}
       </AnimatePresence>
     </header>
+    </>
   );
 }
 

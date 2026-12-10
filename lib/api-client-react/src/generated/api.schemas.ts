@@ -56,6 +56,17 @@ export interface StudioSettings {
   /** @nullable */
   founderPhotoPath?: string | null;
   /** @nullable */
+  heroHeadline?: string | null;
+  /** @nullable */
+  heroSubheadline?: string | null;
+  /** @nullable */
+  heroImageUrl?: string | null;
+  announcementEnabled?: boolean;
+  /** @nullable */
+  announcementText?: string | null;
+  /** @nullable */
+  announcementLink?: string | null;
+  /** @nullable */
   tagline?: string | null;
   /** @nullable */
   aboutSummary?: string | null;
@@ -112,6 +123,17 @@ export interface StudioSettingsUpdate {
   founderBio?: string | null;
   /** @nullable */
   founderPhotoPath?: string | null;
+  /** @nullable */
+  heroHeadline?: string | null;
+  /** @nullable */
+  heroSubheadline?: string | null;
+  /** @nullable */
+  heroImageUrl?: string | null;
+  announcementEnabled?: boolean;
+  /** @nullable */
+  announcementText?: string | null;
+  /** @nullable */
+  announcementLink?: string | null;
   /** @nullable */
   tagline?: string | null;
   /** @nullable */
@@ -527,6 +549,8 @@ export interface BookingRequest {
   /** @nullable */
   managementToken?: string | null;
   /** @nullable */
+  clientId?: number | null;
+  /** @nullable */
   staffId?: number | null;
   clientName: string;
   clientEmail: string;
@@ -560,6 +584,11 @@ export interface BookingRequest {
   depositAmount?: number | null;
   policyAccepted: boolean;
   paymentStatus: string;
+  amountPaid: number;
+  /** @nullable */
+  paymentMethod?: string | null;
+  /** @nullable */
+  paidAt?: string | null;
   /** @nullable */
   rescheduleRequestedDate?: string | null;
   /** @nullable */
@@ -625,6 +654,127 @@ export interface BookingUpdate {
   preferredTimeWindow?: string;
   /** @nullable */
   startTime?: string | null;
+  amountPaid?: number;
+  /** @nullable */
+  paymentMethod?: string | null;
+  paymentStatus?: string;
+}
+
+export interface AdminBookingCreateInput {
+  /** @minLength 1 */
+  clientName: string;
+  clientEmail: string;
+  /** @nullable */
+  clientPhone?: string | null;
+  /** @nullable */
+  serviceId?: number | null;
+  /** @minLength 1 */
+  serviceCategory: string;
+  /** @minLength 1 */
+  serviceName: string;
+  /** @minLength 1 */
+  preferredDate: string;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+  /** @nullable */
+  totalPriceAmount?: number | null;
+  status?: string;
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  adminNotes?: string | null;
+}
+
+export interface ClientProfile {
+  id: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  phone?: string | null;
+  preferredContactMethod: string;
+  emailOptIn: boolean;
+  whatsappOptIn: boolean;
+  smsOptIn: boolean;
+  /** @nullable */
+  privateNotes?: string | null;
+  appointmentCount: number;
+  completedCount: number;
+  recordedSpend: number;
+  /** @nullable */
+  lastAppointmentDate?: string | null;
+  createdAt: string;
+}
+
+export interface ClientInput {
+  /** @minLength 1 */
+  name: string;
+  email: string;
+  /** @nullable */
+  phone?: string | null;
+  preferredContactMethod?: string;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
+  smsOptIn?: boolean;
+  /** @nullable */
+  privateNotes?: string | null;
+}
+
+export interface ClientUpdate {
+  /** @minLength 1 */
+  name?: string;
+  email?: string;
+  /** @nullable */
+  phone?: string | null;
+  preferredContactMethod?: string;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
+  smsOptIn?: boolean;
+  /** @nullable */
+  privateNotes?: string | null;
+}
+
+export interface ClientDetailResponse {
+  client: ClientProfile;
+  appointments: BookingRequest[];
+}
+
+export interface PopularServiceStat {
+  serviceName: string;
+  category: string;
+  count: number;
+  recordedRevenue: number;
+}
+
+export interface AdminReportResponse {
+  from: string;
+  to: string;
+  currency: string;
+  totalAppointments: number;
+  completedCount: number;
+  cancelledCount: number;
+  noShowCount: number;
+  pendingCount: number;
+  confirmedCount: number;
+  estimatedRevenue: number;
+  recordedRevenue: number;
+  newCustomersCount: number;
+  returningCustomersCount: number;
+  popularServices: PopularServiceStat[];
+  appointments: BookingRequest[];
+}
+
+export interface AuditLogEntry {
+  id: number;
+  /** @nullable */
+  actorEmail?: string | null;
+  action: string;
+  entityType: string;
+  /** @nullable */
+  entityId?: string | null;
+  summary: string;
+  createdAt: string;
 }
 
 export interface ContactInquiry {
@@ -668,13 +818,20 @@ export interface SetupChecklist {
 }
 
 export interface AdminSummary {
+  todayAppointmentsCount: number;
+  upcomingAppointmentsCount: number;
   pendingBookingsCount: number;
   confirmedBookingsCount: number;
+  completedBookingsCount: number;
   unreadInquiriesCount: number;
   activeServicesCount: number;
   galleryCount: number;
   publishedReviewsCount: number;
+  estimatedBookedRevenue: number;
+  recordedRevenue: number;
+  currency: string;
   setupChecklist: SetupChecklist;
+  todayAppointments: BookingRequest[];
   recentBookings: BookingRequest[];
   recentInquiries: ContactInquiry[];
 }
@@ -767,5 +924,10 @@ export type ListInquiriesParams = {
 
 export type ListInstagramPostsParams = {
   includeUnpublished?: boolean;
+};
+
+export type GetAdminReportsParams = {
+  from?: string;
+  to?: string;
 };
 
