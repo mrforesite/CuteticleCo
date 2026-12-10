@@ -48,6 +48,8 @@ export const GetStudioSettingsResponse = zod.object({
   "id": zod.int(),
   "studioName": zod.string(),
   "founderName": zod.string(),
+  "founderBio": zod.string().nullish(),
+  "founderPhotoPath": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -56,6 +58,7 @@ export const GetStudioSettingsResponse = zod.object({
   "contactPhone": zod.string().nullish(),
   "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
+  "googleMapsEmbedUrl": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
   "defaultCurrency": zod.string(),
@@ -109,6 +112,8 @@ export const updateStudioSettingsBodyTimezoneMin = 1;
 export const UpdateStudioSettingsBody = zod.object({
   "studioName": zod.string().min(updateStudioSettingsBodyStudioNameMin).optional(),
   "founderName": zod.string().min(updateStudioSettingsBodyFounderNameMin).optional(),
+  "founderBio": zod.string().nullish(),
+  "founderPhotoPath": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -117,6 +122,7 @@ export const UpdateStudioSettingsBody = zod.object({
   "contactPhone": zod.string().nullish(),
   "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
+  "googleMapsEmbedUrl": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
   "defaultCurrency": zod.string().min(updateStudioSettingsBodyDefaultCurrencyMin).optional(),
@@ -156,6 +162,8 @@ export const UpdateStudioSettingsResponse = zod.object({
   "id": zod.int(),
   "studioName": zod.string(),
   "founderName": zod.string(),
+  "founderBio": zod.string().nullish(),
+  "founderPhotoPath": zod.string().nullish(),
   "tagline": zod.string().nullish(),
   "aboutSummary": zod.string().nullish(),
   "logoObjectPath": zod.string().nullish(),
@@ -164,6 +172,7 @@ export const UpdateStudioSettingsResponse = zod.object({
   "contactPhone": zod.string().nullish(),
   "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
+  "googleMapsEmbedUrl": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
   "defaultCurrency": zod.string(),
@@ -600,6 +609,140 @@ export const DeleteServiceResponse = zod.object({
 
 
 /**
+ * @summary Reorder gallery items (admin only)
+ */
+export const ReorderGalleryItemsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "sortOrder": zod.int()
+}))
+})
+
+export const ReorderGalleryItemsResponseItem = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "altText": zod.string().nullish(),
+  "category": zod.string(),
+  "caption": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+export const ReorderGalleryItemsResponse = zod.array(ReorderGalleryItemsResponseItem)
+
+
+/**
+ * @summary List studio FAQs (published by default; includeUnpublished for admin)
+ */
+export const ListFaqsQueryParams = zod.object({
+  "includeUnpublished": zod.coerce.boolean().optional()
+})
+
+export const ListFaqsResponseItem = zod.object({
+  "id": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string().nullish(),
+  "category": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+export const ListFaqsResponse = zod.array(ListFaqsResponseItem)
+
+
+/**
+ * @summary Create an FAQ item (admin only)
+ */
+export const createFaqBodyQuestionMin = 1;
+
+
+
+export const CreateFaqBody = zod.object({
+  "question": zod.string().min(createFaqBodyQuestionMin),
+  "answer": zod.string().nullish(),
+  "category": zod.string().optional(),
+  "isPublished": zod.boolean().optional(),
+  "sortOrder": zod.int().optional()
+})
+
+export const CreateFaqResponse = zod.object({
+  "id": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string().nullish(),
+  "category": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Reorder FAQ items (admin only)
+ */
+export const ReorderFaqsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "sortOrder": zod.int()
+}))
+})
+
+export const ReorderFaqsResponseItem = zod.object({
+  "id": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string().nullish(),
+  "category": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+export const ReorderFaqsResponse = zod.array(ReorderFaqsResponseItem)
+
+
+/**
+ * @summary Update an FAQ item (admin only)
+ */
+export const UpdateFaqParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateFaqBodyQuestionMin = 1;
+
+
+
+export const UpdateFaqBody = zod.object({
+  "question": zod.string().min(updateFaqBodyQuestionMin).optional(),
+  "answer": zod.string().nullish(),
+  "category": zod.string().optional(),
+  "isPublished": zod.boolean().optional(),
+  "sortOrder": zod.int().optional()
+})
+
+export const UpdateFaqResponse = zod.object({
+  "id": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string().nullish(),
+  "category": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete an FAQ item (admin only)
+ */
+export const DeleteFaqParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteFaqResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+
+/**
  * @summary List studio gallery items
  */
 export const ListGalleryItemsQueryParams = zod.object({
@@ -609,6 +752,7 @@ export const ListGalleryItemsQueryParams = zod.object({
 export const ListGalleryItemsResponseItem = zod.object({
   "id": zod.int(),
   "title": zod.string(),
+  "altText": zod.string().nullish(),
   "category": zod.string(),
   "caption": zod.string().nullish(),
   "imageUrl": zod.string(),
@@ -632,6 +776,7 @@ export const createGalleryItemBodyImageUrlMin = 1;
 
 export const CreateGalleryItemBody = zod.object({
   "title": zod.string().min(createGalleryItemBodyTitleMin),
+  "altText": zod.string().nullish(),
   "category": zod.string().min(createGalleryItemBodyCategoryMin),
   "caption": zod.string().nullish(),
   "imageUrl": zod.string().min(createGalleryItemBodyImageUrlMin),
@@ -642,6 +787,7 @@ export const CreateGalleryItemBody = zod.object({
 export const CreateGalleryItemResponse = zod.object({
   "id": zod.int(),
   "title": zod.string(),
+  "altText": zod.string().nullish(),
   "category": zod.string(),
   "caption": zod.string().nullish(),
   "imageUrl": zod.string(),
@@ -668,6 +814,7 @@ export const updateGalleryItemBodyImageUrlMin = 1;
 
 export const UpdateGalleryItemBody = zod.object({
   "title": zod.string().min(updateGalleryItemBodyTitleMin).optional(),
+  "altText": zod.string().nullish(),
   "category": zod.string().min(updateGalleryItemBodyCategoryMin).optional(),
   "caption": zod.string().nullish(),
   "imageUrl": zod.string().min(updateGalleryItemBodyImageUrlMin).optional(),
@@ -678,6 +825,7 @@ export const UpdateGalleryItemBody = zod.object({
 export const UpdateGalleryItemResponse = zod.object({
   "id": zod.int(),
   "title": zod.string(),
+  "altText": zod.string().nullish(),
   "category": zod.string(),
   "caption": zod.string().nullish(),
   "imageUrl": zod.string(),
@@ -1337,6 +1485,7 @@ export const ListInquiriesResponseItem = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "phone": zod.string().nullish(),
+  "category": zod.string(),
   "subject": zod.string(),
   "message": zod.string(),
   "status": zod.string(),
@@ -1360,8 +1509,10 @@ export const CreateInquiryBody = zod.object({
   "name": zod.string().min(createInquiryBodyNameMin),
   "email": zod.email(),
   "phone": zod.string().nullish(),
+  "category": zod.string().optional(),
   "subject": zod.string().min(createInquiryBodySubjectMin),
-  "message": zod.string().min(createInquiryBodyMessageMin)
+  "message": zod.string().min(createInquiryBodyMessageMin),
+  "website": zod.string().nullish()
 })
 
 export const CreateInquiryResponse = zod.object({
@@ -1369,6 +1520,7 @@ export const CreateInquiryResponse = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "phone": zod.string().nullish(),
+  "category": zod.string(),
   "subject": zod.string(),
   "message": zod.string(),
   "status": zod.string(),
@@ -1392,6 +1544,7 @@ export const UpdateInquiryResponse = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "phone": zod.string().nullish(),
+  "category": zod.string(),
   "subject": zod.string(),
   "message": zod.string(),
   "status": zod.string(),
@@ -1571,6 +1724,7 @@ export const GetAdminSummaryResponse = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "phone": zod.string().nullish(),
+  "category": zod.string(),
   "subject": zod.string(),
   "message": zod.string(),
   "status": zod.string(),

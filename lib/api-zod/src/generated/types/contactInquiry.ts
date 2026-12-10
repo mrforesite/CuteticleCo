@@ -12,6 +12,7 @@ export interface ContactInquiry {
   email: string;
   /** @nullable */
   phone?: string | null;
+  category: string;
   subject: string;
   message: string;
   status: string;

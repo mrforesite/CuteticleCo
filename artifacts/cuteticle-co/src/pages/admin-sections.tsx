@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Circle, Plus, Pencil, Trash2, Upload, ImageOff, Star, Mail, Phone, CalendarDays, RefreshCw } from "lucide-react";
+import { Check, Circle, Plus, Pencil, Trash2, Upload, ImageOff, Star, Mail, CalendarDays, RefreshCw, ArrowUp, ArrowDown } from "lucide-react";
 import {
   useGetAdminSummary, getGetAdminSummaryQueryKey,
   useGetStudioSettings, getGetStudioSettingsQueryKey, useUpdateStudioSettings,
-  useListGalleryItems, getListGalleryItemsQueryKey, useCreateGalleryItem, useUpdateGalleryItem, useDeleteGalleryItem,
+  useListGalleryItems, getListGalleryItemsQueryKey, useCreateGalleryItem, useUpdateGalleryItem, useDeleteGalleryItem, useReorderGalleryItems,
   useListReviews, getListReviewsQueryKey, useCreateReview, useUpdateReview, useDeleteReview,
   useListInquiries, getListInquiriesQueryKey, useUpdateInquiry, useDeleteInquiry,
   useListInstagramPosts, getListInstagramPostsQueryKey, useCreateInstagramPost, useUpdateInstagramPost, useDeleteInstagramPost,
@@ -14,8 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import { Panel, ConfirmDelete, Empty, Skeletons, StatusPill, Toggle, useObjectUpload } from "@/components/admin-kit";
 import { AdminBookingsSection } from "@/components/admin-bookings";
+import { AdminFaqsSection } from "@/components/admin-faqs";
 import { AdminServicesCatalogue } from "@/components/admin-services";
 import { CATEGORIES, DAYS, logoUrl, resolveImage } from "@/lib/site";
+
+const ADMIN_GALLERY_CATEGORIES = ["Nails", "Makeup", "Lashes", "Brows", "Beauty Studio"];
 import { format } from "date-fns";
 
 function useInvalidate() {
@@ -108,13 +111,14 @@ export function SettingsSection() {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const init = useRef(false);
-  const [f, setF] = useState({ studioName: "", founderName: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", whatsappNumber: "", address: "", bookingPolicyNote: "", privacyPolicyNote: "", defaultCurrency: "TTD" });
+  const founderPhotoRef = useRef<HTMLInputElement>(null);
+  const [f, setF] = useState({ studioName: "", founderName: "", founderBio: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", whatsappNumber: "", address: "", googleMapsEmbedUrl: "", bookingPolicyNote: "", privacyPolicyNote: "", defaultCurrency: "TTD" });
   const [hours, setHours] = useState<BusinessHourEntry[]>([]);
 
   useEffect(() => {
     if (!s || init.current) return;
     init.current = true;
-    setF({ studioName: s.studioName, founderName: s.founderName, tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", whatsappNumber: s.whatsappNumber ?? "", address: s.address ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "", privacyPolicyNote: s.privacyPolicyNote ?? "", defaultCurrency: s.defaultCurrency || "TTD" });
+    setF({ studioName: s.studioName, founderName: s.founderName, founderBio: s.founderBio ?? "", tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", whatsappNumber: s.whatsappNumber ?? "", address: s.address ?? "", googleMapsEmbedUrl: s.googleMapsEmbedUrl ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "", privacyPolicyNote: s.privacyPolicyNote ?? "", defaultCurrency: s.defaultCurrency || "TTD" });
     setHours(DAYS.map((d) => s.businessHours.find((h) => h.day === d) ?? { day: d, openTime: null, closeTime: null, isClosed: false, note: null }));
   }, [s]);
 
@@ -130,18 +134,25 @@ export function SettingsSection() {
     catch { toast({ title: "Upload failed", variant: "destructive" }); }
   };
 
+  const onFounderPhoto = async (file?: File) => {
+    if (!file) return;
+    try { const path = await upload(file); save({ founderPhotoPath: path }, "Founder portrait updated"); }
+    catch { toast({ title: "Upload failed", variant: "destructive" }); }
+  };
+
   const n = (v: string) => (v.trim() ? v.trim() : null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save({
-      studioName: f.studioName, founderName: f.founderName, instagramUrl: f.instagramUrl,
-      tagline: n(f.tagline), aboutSummary: n(f.aboutSummary), contactEmail: n(f.contactEmail), contactPhone: n(f.contactPhone), whatsappNumber: n(f.whatsappNumber), address: n(f.address), bookingPolicyNote: n(f.bookingPolicyNote), privacyPolicyNote: n(f.privacyPolicyNote),
+      studioName: f.studioName, founderName: f.founderName, founderBio: n(f.founderBio), instagramUrl: f.instagramUrl,
+      tagline: n(f.tagline), aboutSummary: n(f.aboutSummary), contactEmail: n(f.contactEmail), contactPhone: n(f.contactPhone), whatsappNumber: n(f.whatsappNumber), address: n(f.address), googleMapsEmbedUrl: n(f.googleMapsEmbedUrl), bookingPolicyNote: n(f.bookingPolicyNote), privacyPolicyNote: n(f.privacyPolicyNote),
       defaultCurrency: f.defaultCurrency.trim().toUpperCase() || "TTD",
       businessHours: hours.filter((h) => h.isClosed || h.openTime),
     });
   };
   if (isLoading || !s) return <Skeletons n={4} />;
   const logo = logoUrl(s.logoObjectPath);
+  const founderPhoto = s.founderPhotoPath ? resolveImage(s.founderPhotoPath) : null;
   const inp = (k: keyof typeof f, label: string, opts: { area?: boolean; type?: string; full?: boolean } = {}) => (
     <div className={opts.full ? "sm:col-span-2" : ""}>
       <label className="field-label">{label}</label>
@@ -167,16 +178,33 @@ export function SettingsSection() {
           </div>
         </div>
       </Panel>
+      <Panel eyebrow="About page" title="Founder portrait">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+          <div className="flex h-36 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-gold/40 bg-ivory">
+            {founderPhoto ? <img src={founderPhoto} alt="Founder portrait" className="h-full w-full object-cover" /> : <span className="font-serif text-2xl italic text-gold">DS</span>}
+          </div>
+          <div className="space-y-3">
+            <p className="text-sm text-espresso/65">Upload Diana Singh's professional photograph for the Meet the Founder section on the About page.</p>
+            <div className="flex flex-wrap gap-2">
+              <input ref={founderPhotoRef} type="file" accept="image/*" hidden onChange={(e) => { onFounderPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              <button type="button" className="btn-primary !py-2.5" disabled={uploading} onClick={() => founderPhotoRef.current?.click()} data-testid="button-upload-founder-photo"><Upload size={14} />{uploading ? "Uploading..." : founderPhoto ? "Replace portrait" : "Upload portrait"}</button>
+              {founderPhoto && <button type="button" className="btn-ghost !py-2.5" onClick={() => save({ founderPhotoPath: null }, "Portrait removed")}><ImageOff size={14} /> Remove</button>}
+            </div>
+          </div>
+        </div>
+      </Panel>
       <form onSubmit={submit} className="space-y-6">
         <Panel eyebrow="Identity & contact" title="Studio details">
           <div className="grid gap-5 sm:grid-cols-2">
             {inp("studioName", "Studio name")}{inp("founderName", "Founder name")}
+            {inp("founderBio", "Meet the Founder biography (About page)", { area: true, full: true })}
             {inp("tagline", "Tagline", { full: true })}
             {inp("aboutSummary", "About summary", { area: true, full: true })}
             {inp("instagramUrl", "Instagram URL", { full: true })}
             {inp("contactEmail", "Contact email", { type: "email" })}{inp("contactPhone", "Contact phone")}
             {inp("defaultCurrency", "Default currency (e.g. TTD)")}{inp("whatsappNumber", "Verified WhatsApp business number")}
-            {inp("address", "Address", { area: true, full: true })}
+            {inp("address", "Studio location / address", { area: true, full: true })}
+            {inp("googleMapsEmbedUrl", "Verified Google Maps embed URL (https://www.google.com/maps/embed?...)", { full: true })}
             {inp("bookingPolicyNote", "Booking policy note", { area: true, full: true })}
             {inp("privacyPolicyNote", "Privacy policy note", { area: true, full: true })}
           </div>
@@ -214,42 +242,55 @@ export function GallerySection() {
   const create = useCreateGalleryItem();
   const update = useUpdateGalleryItem();
   const del = useDeleteGalleryItem();
+  const reorder = useReorderGalleryItems();
   const { upload, uploading } = useObjectUpload();
   const inv = useInvalidate();
   const { toast } = useToast();
   const key = getListGalleryItemsQueryKey() as unknown as unknown[];
   const [edit, setEdit] = useState<GalleryItem | "new" | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [f, setF] = useState({ title: "", category: CATEGORIES[0].name as string, caption: "", imageUrl: "", isFeatured: false, sortOrder: "0" });
+  const [f, setF] = useState({ title: "", altText: "", category: ADMIN_GALLERY_CATEGORIES[0], caption: "", imageUrl: "", isFeatured: false, sortOrder: "0" });
+
+  const sorted = [...(data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 
   const open = (g: GalleryItem | "new") => {
     setEdit(g); setFile(null);
-    setF(g === "new" ? { title: "", category: CATEGORIES[0].name, caption: "", imageUrl: "", isFeatured: false, sortOrder: "0" } : { title: g.title, category: g.category, caption: g.caption ?? "", imageUrl: g.imageUrl, isFeatured: g.isFeatured, sortOrder: String(g.sortOrder) });
+    setF(g === "new" ? { title: "", altText: "", category: ADMIN_GALLERY_CATEGORIES[0], caption: "", imageUrl: "", isFeatured: false, sortOrder: String(sorted.length + 1) } : { title: g.title, altText: g.altText ?? "", category: g.category, caption: g.caption ?? "", imageUrl: g.imageUrl, isFeatured: g.isFeatured, sortOrder: String(g.sortOrder) });
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     let imageUrl = f.imageUrl;
     try { if (file) imageUrl = `/api/storage${await upload(file)}`; } catch { toast({ title: "Upload failed", variant: "destructive" }); return; }
     if (!imageUrl) { toast({ title: "Please choose a photo", variant: "destructive" }); return; }
-    const data = { title: f.title, category: f.category, caption: f.caption.trim() || null, imageUrl, isFeatured: f.isFeatured, sortOrder: Number(f.sortOrder) || 0 };
+    const data = { title: f.title, altText: f.altText.trim() || null, category: f.category, caption: f.caption.trim() || null, imageUrl, isFeatured: f.isFeatured, sortOrder: Number(f.sortOrder) || 0 };
     const done = { onSuccess: () => { inv(key); setEdit(null); toast({ title: "Gallery updated" }); } };
     if (edit === "new") create.mutate({ data }, done); else if (edit) update.mutate({ id: edit.id, data }, done);
+  };
+  const movePhoto = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= sorted.length) return;
+    const copy = [...sorted];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    reorder.mutate({ data: { items: copy.map((item, i) => ({ id: item.id, sortOrder: i + 1 })) } }, { onSuccess: () => inv(key) });
   };
   const preview = file ? URL.createObjectURL(file) : f.imageUrl ? resolveImage(f.imageUrl) : null;
 
   return (
     <Panel eyebrow="Portfolio" title="Gallery manager" action={<button type="button" className="btn-primary !py-2.5" onClick={() => open("new")} data-testid="button-add-gallery"><Plus size={14} /> Add photo</button>}>
-      {isLoading ? <Skeletons /> : !data?.length ? <Empty title="No photos yet" text="Upload your first portfolio image to bring the gallery to life." /> : (
+      {isLoading ? <Skeletons /> : !sorted.length ? <Empty title="No photos yet" text="Upload your first portfolio image to bring the gallery to life." /> : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {data.map((g) => (
+          {sorted.map((g, idx) => (
             <div key={g.id} className="group overflow-hidden rounded-2xl border border-border bg-ivory" data-testid={`card-admin-gallery-${g.id}`}>
               <div className="relative aspect-square">
-                <img src={resolveImage(g.imageUrl)} alt={g.title} className="h-full w-full object-cover" />
+                <img src={resolveImage(g.imageUrl)} alt={g.altText || g.title} className="h-full w-full object-cover" />
                 {g.isFeatured && <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[0.65rem] uppercase tracking-wider text-gold">Featured</span>}
               </div>
               <div className="flex items-center justify-between gap-2 p-3">
                 <div className="min-w-0"><p className="truncate text-sm text-espresso">{g.title}</p><p className="truncate text-xs text-taupe">{g.category}</p></div>
                 <div className="flex gap-1">
+                  <button type="button" className={iconBtn} disabled={idx === 0 || reorder.isPending} onClick={() => movePhoto(idx, -1)} aria-label="Move earlier"><ArrowUp size={12} /></button>
+                  <button type="button" className={iconBtn} disabled={idx === sorted.length - 1 || reorder.isPending} onClick={() => movePhoto(idx, 1)} aria-label="Move later"><ArrowDown size={12} /></button>
                   <button type="button" className={iconBtn} onClick={() => open(g)} aria-label="Edit" data-testid={`button-edit-gallery-${g.id}`}><Pencil size={13} /></button>
                   <ConfirmDelete label={g.title} onConfirm={() => del.mutate({ id: g.id }, { onSuccess: () => inv(key) })}>
                     <button type="button" className={iconBtn} aria-label="Delete" data-testid={`button-delete-gallery-${g.id}`}><Trash2 size={13} /></button>
@@ -269,7 +310,8 @@ export function GallerySection() {
               <input type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
             <div><label className="field-label">Title</label><input required className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} data-testid="input-gallery-title" /></div>
-            <div><label className="field-label">Category</label><select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATEGORIES.map((c) => <option key={c.name}>{c.name}</option>)}</select></div>
+            <div><label className="field-label">Category</label><select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{ADMIN_GALLERY_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className="field-label">Accessible alt text (describes image for screen readers)</label><input className="field" placeholder="e.g. Soft blush almond gel manicure with delicate gold foil" value={f.altText} onChange={(e) => setF({ ...f, altText: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className="field-label">Caption</label><textarea rows={2} className="field resize-none" value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} /></div>
             <div><label className="field-label">Sort order</label><input type="number" className="field" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} /></div>
             <div className="flex items-end pb-3"><Toggle checked={f.isFeatured} onChange={(v) => setF({ ...f, isFeatured: v })} label="Featured" /></div>
@@ -279,6 +321,11 @@ export function GallerySection() {
       </Dialog>
     </Panel>
   );
+}
+
+/* ---------------- FAQS ---------------- */
+export function FaqsSection() {
+  return <AdminFaqsSection />;
 }
 
 /* ---------------- REVIEWS ---------------- */

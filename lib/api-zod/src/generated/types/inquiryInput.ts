@@ -12,8 +12,11 @@ export interface InquiryInput {
   email: string;
   /** @nullable */
   phone?: string | null;
+  category?: string;
   /** @minLength 1 */
   subject: string;
   /** @minLength 1 */
   message: string;
+  /** @nullable */
+  website?: string | null;
 }

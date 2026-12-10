@@ -52,6 +52,10 @@ export interface StudioSettings {
   studioName: string;
   founderName: string;
   /** @nullable */
+  founderBio?: string | null;
+  /** @nullable */
+  founderPhotoPath?: string | null;
+  /** @nullable */
   tagline?: string | null;
   /** @nullable */
   aboutSummary?: string | null;
@@ -66,6 +70,8 @@ export interface StudioSettings {
   whatsappNumber?: string | null;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  googleMapsEmbedUrl?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
   /** @nullable */
@@ -103,6 +109,10 @@ export interface StudioSettingsUpdate {
   /** @minLength 1 */
   founderName?: string;
   /** @nullable */
+  founderBio?: string | null;
+  /** @nullable */
+  founderPhotoPath?: string | null;
+  /** @nullable */
   tagline?: string | null;
   /** @nullable */
   aboutSummary?: string | null;
@@ -117,6 +127,8 @@ export interface StudioSettingsUpdate {
   whatsappNumber?: string | null;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  googleMapsEmbedUrl?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
   /** @nullable */
@@ -311,9 +323,51 @@ export interface ServiceUpdate {
   sortOrder?: number;
 }
 
+export type ReorderItemsInputItemsItem = {
+  id: number;
+  sortOrder: number;
+};
+
+export interface ReorderItemsInput {
+  items: ReorderItemsInputItemsItem[];
+}
+
+export interface StudioFaq {
+  id: number;
+  question: string;
+  /** @nullable */
+  answer?: string | null;
+  category: string;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface FaqInput {
+  /** @minLength 1 */
+  question: string;
+  /** @nullable */
+  answer?: string | null;
+  category?: string;
+  isPublished?: boolean;
+  sortOrder?: number;
+}
+
+export interface FaqUpdate {
+  /** @minLength 1 */
+  question?: string;
+  /** @nullable */
+  answer?: string | null;
+  category?: string;
+  isPublished?: boolean;
+  sortOrder?: number;
+}
+
 export interface GalleryItem {
   id: number;
   title: string;
+  /** @nullable */
+  altText?: string | null;
   category: string;
   /** @nullable */
   caption?: string | null;
@@ -326,6 +380,8 @@ export interface GalleryItem {
 export interface GalleryItemInput {
   /** @minLength 1 */
   title: string;
+  /** @nullable */
+  altText?: string | null;
   /** @minLength 1 */
   category: string;
   /** @nullable */
@@ -339,6 +395,8 @@ export interface GalleryItemInput {
 export interface GalleryItemUpdate {
   /** @minLength 1 */
   title?: string;
+  /** @nullable */
+  altText?: string | null;
   /** @minLength 1 */
   category?: string;
   /** @nullable */
@@ -575,6 +633,7 @@ export interface ContactInquiry {
   email: string;
   /** @nullable */
   phone?: string | null;
+  category: string;
   subject: string;
   message: string;
   status: string;
@@ -587,10 +646,13 @@ export interface InquiryInput {
   email: string;
   /** @nullable */
   phone?: string | null;
+  category?: string;
   /** @minLength 1 */
   subject: string;
   /** @minLength 1 */
   message: string;
+  /** @nullable */
+  website?: string | null;
 }
 
 export interface InquiryUpdate {
@@ -674,6 +736,10 @@ export type ListServicesParams = {
   categoryId?: number;
   includeInactive?: boolean;
   bookableOnly?: boolean;
+};
+
+export type ListFaqsParams = {
+  includeUnpublished?: boolean;
 };
 
 export type ListGalleryItemsParams = {

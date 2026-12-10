@@ -79,3 +79,58 @@ export async function sendBookingConfirmationEmail(params: {
     return { sent: false, reason: "Email delivery error" };
   }
 }
+
+export async function sendInquiryAdminNotification(params: {
+  inquiry: {
+    name: string;
+    email: string;
+    phone: string | null;
+    category: string;
+    subject: string;
+    message: string;
+  };
+  settings: StudioSettingsRow;
+}): Promise<EmailSendResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.BOOKING_FROM_EMAIL;
+  const toEmail = params.settings.contactEmail;
+
+  if (!apiKey || !fromEmail || !toEmail) {
+    return { sent: false, reason: "Admin email notification not configured" };
+  }
+
+  const { inquiry, settings } = params;
+  const html = `
+    <div style="font-family: sans-serif; color: #342B29; background: #FAF7F2; padding: 24px;">
+      <div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #EAD4D5; border-radius: 12px; padding: 24px;">
+        <p style="font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #C5A059; margin: 0 0 8px;">${settings.studioName} — New Enquiry</p>
+        <h2 style="font-family: Georgia, serif; font-weight: normal; margin: 0 0 16px;">${inquiry.subject}</h2>
+        <p style="margin: 4px 0;"><strong>From:</strong> ${inquiry.name} (${inquiry.email})</p>
+        ${inquiry.phone ? `<p style="margin: 4px 0;"><strong>Phone:</strong> ${inquiry.phone}</p>` : ""}
+        <p style="margin: 4px 0;"><strong>Category:</strong> ${inquiry.category}</p>
+        <div style="margin-top: 16px; padding: 14px; background: #FAF7F2; border-radius: 8px; white-space: pre-line;">${inquiry.message}</div>
+      </div>
+    </div>
+  `;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        reply_to: inquiry.email,
+        subject: `[${inquiry.category}] ${inquiry.subject}`,
+        html,
+      }),
+    });
+    return { sent: res.ok };
+  } catch (err) {
+    logger.warn({ err }, "Failed to send inquiry admin email");
+    return { sent: false };
+  }
+}

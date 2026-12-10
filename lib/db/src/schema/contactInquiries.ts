@@ -5,6 +5,7 @@ export const contactInquiriesTable = pgTable("contact_inquiries", {
   name: text("name").notNull(),
   email: text("email").notNull(),
   phone: text("phone"),
+  category: text("category").notNull().default("General Enquiry"),
   subject: text("subject").notNull(),
   message: text("message").notNull(),
   status: text("status").notNull().default("unread"),

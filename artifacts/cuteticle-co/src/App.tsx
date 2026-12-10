@@ -13,6 +13,7 @@ import About from "@/pages/about";
 import Services from "@/pages/services";
 import Gallery from "@/pages/gallery";
 import Contact from "@/pages/contact";
+import Faq from "@/pages/faq";
 import Book from "@/pages/book";
 import ManageBooking from "@/pages/manage-booking";
 import Admin from "@/pages/admin";
@@ -168,6 +169,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/about" component={About} />
               <Route path="/services" component={Services} />
               <Route path="/gallery" component={Gallery} />
+              <Route path="/faq" component={Faq} />
               <Route path="/contact" component={Contact} />
               <Route path="/book" component={Book} />
               <Route path="/booking/:token" component={ManageBooking} />

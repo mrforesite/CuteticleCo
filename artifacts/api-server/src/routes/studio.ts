@@ -20,6 +20,8 @@ export function formatStudioSettings(row: typeof studioSettingsTable.$inferSelec
     id: row.id,
     studioName: row.studioName,
     founderName: row.founderName,
+    founderBio: row.founderBio ?? null,
+    founderPhotoPath: row.founderPhotoPath ?? null,
     tagline: row.tagline ?? null,
     aboutSummary: row.aboutSummary ?? null,
     logoObjectPath: row.logoObjectPath ?? null,
@@ -28,6 +30,7 @@ export function formatStudioSettings(row: typeof studioSettingsTable.$inferSelec
     contactPhone: row.contactPhone ?? null,
     whatsappNumber: row.whatsappNumber ?? null,
     address: row.address ?? null,
+    googleMapsEmbedUrl: row.googleMapsEmbedUrl ?? null,
     bookingPolicyNote: row.bookingPolicyNote ?? null,
     privacyPolicyNote: row.privacyPolicyNote ?? null,
     defaultCurrency: row.defaultCurrency || "TTD",
@@ -95,6 +98,9 @@ router.patch(
 
       if (data.studioName !== undefined) updatePayload.studioName = data.studioName;
       if (data.founderName !== undefined) updatePayload.founderName = data.founderName;
+      if (data.founderBio !== undefined) updatePayload.founderBio = data.founderBio;
+      if (data.founderPhotoPath !== undefined)
+        updatePayload.founderPhotoPath = data.founderPhotoPath;
       if (data.tagline !== undefined) updatePayload.tagline = data.tagline;
       if (data.aboutSummary !== undefined) updatePayload.aboutSummary = data.aboutSummary;
       if (data.logoObjectPath !== undefined) updatePayload.logoObjectPath = data.logoObjectPath;
@@ -103,6 +109,8 @@ router.patch(
       if (data.contactPhone !== undefined) updatePayload.contactPhone = data.contactPhone;
       if (data.whatsappNumber !== undefined) updatePayload.whatsappNumber = data.whatsappNumber;
       if (data.address !== undefined) updatePayload.address = data.address;
+      if (data.googleMapsEmbedUrl !== undefined)
+        updatePayload.googleMapsEmbedUrl = data.googleMapsEmbedUrl;
       if (data.bookingPolicyNote !== undefined)
         updatePayload.bookingPolicyNote = data.bookingPolicyNote;
       if (data.privacyPolicyNote !== undefined)

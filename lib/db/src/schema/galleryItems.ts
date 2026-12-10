@@ -3,6 +3,7 @@ import { boolean, integer, pgTable, serial, text, timestamp } from "drizzle-orm/
 export const galleryItemsTable = pgTable("gallery_items", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
+  altText: text("alt_text"),
   category: text("category").notNull(),
   caption: text("caption"),
   imageUrl: text("image_url").notNull(),

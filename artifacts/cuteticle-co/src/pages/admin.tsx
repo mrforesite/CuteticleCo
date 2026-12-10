@@ -3,11 +3,11 @@ import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Show, useClerk, useUser } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutGrid, Palette, Scissors, Images, Instagram, Star, CalendarDays, Mail, LogOut, ExternalLink, KeyRound, Lock } from "lucide-react";
+import { LayoutGrid, Palette, Scissors, Images, Instagram, Star, CalendarDays, Mail, HelpCircle, LogOut, ExternalLink, KeyRound, Lock } from "lucide-react";
 import { useGetAuthStatus, getGetAuthStatusQueryKey, useClaimStudioAdmin } from "@workspace/api-client-react";
 import { Wordmark } from "@/components/site-layout";
 import { BASE, img } from "@/lib/site";
-import { Overview, SettingsSection, ServicesSection, GallerySection, InstagramSection, ReviewsSection, BookingsSection, InquiriesSection } from "./admin-sections";
+import { Overview, SettingsSection, ServicesSection, GallerySection, InstagramSection, ReviewsSection, BookingsSection, InquiriesSection, FaqsSection } from "./admin-sections";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -16,6 +16,7 @@ const TABS = [
   { id: "gallery", label: "Gallery", icon: Images },
   { id: "instagram", label: "Instagram Feed", icon: Instagram },
   { id: "reviews", label: "Client Reviews", icon: Star },
+  { id: "faqs", label: "FAQs", icon: HelpCircle },
   { id: "bookings", label: "Bookings", icon: CalendarDays },
   { id: "inquiries", label: "Inquiries", icon: Mail },
 ];
@@ -111,6 +112,7 @@ function Dashboard({ email }: { email: string | null }) {
                 {tab === "gallery" && <GallerySection />}
                 {tab === "instagram" && <InstagramSection />}
                 {tab === "reviews" && <ReviewsSection />}
+                {tab === "faqs" && <FaqsSection />}
                 {tab === "bookings" && <BookingsSection />}
                 {tab === "inquiries" && <InquiriesSection />}
               </motion.div>

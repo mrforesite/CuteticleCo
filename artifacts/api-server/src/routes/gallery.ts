@@ -5,12 +5,14 @@ import {
   DeleteGalleryItemResponse,
   ListGalleryItemsQueryParams,
   ListGalleryItemsResponse,
+  ReorderGalleryItemsBody,
+  ReorderGalleryItemsResponse,
   UpdateGalleryItemBody,
   UpdateGalleryItemParams,
   UpdateGalleryItemResponse,
 } from "@workspace/api-zod";
 import { db, galleryItemsTable } from "@workspace/db";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { requireAdmin } from "../middlewares/auth";
 
@@ -20,6 +22,7 @@ function formatGalleryItem(row: typeof galleryItemsTable.$inferSelect) {
   return {
     id: row.id,
     title: row.title,
+    altText: row.altText ?? null,
     category: row.category,
     caption: row.caption ?? null,
     imageUrl: row.imageUrl,
@@ -39,11 +42,11 @@ router.get("/gallery", async (req: Request, res: Response) => {
           .select()
           .from(galleryItemsTable)
           .where(eq(galleryItemsTable.category, category))
-          .orderBy(asc(galleryItemsTable.sortOrder), desc(galleryItemsTable.createdAt))
+          .orderBy(asc(galleryItemsTable.sortOrder), asc(galleryItemsTable.id))
       : await db
           .select()
           .from(galleryItemsTable)
-          .orderBy(asc(galleryItemsTable.sortOrder), desc(galleryItemsTable.createdAt));
+          .orderBy(asc(galleryItemsTable.sortOrder), asc(galleryItemsTable.id));
 
     res.json(ListGalleryItemsResponse.parse(rows.map(formatGalleryItem)));
   } catch (err) {
@@ -63,9 +66,10 @@ router.post("/gallery", requireAdmin, async (req: Request, res: Response) => {
     const [created] = await db
       .insert(galleryItemsTable)
       .values({
-        title: parsed.data.title,
+        title: parsed.data.title.trim(),
+        altText: parsed.data.altText?.trim() || null,
         category: parsed.data.category,
-        caption: parsed.data.caption ?? null,
+        caption: parsed.data.caption?.trim() || null,
         imageUrl: parsed.data.imageUrl,
         isFeatured: parsed.data.isFeatured ?? false,
         sortOrder: parsed.data.sortOrder ?? 0,
@@ -79,12 +83,45 @@ router.post("/gallery", requireAdmin, async (req: Request, res: Response) => {
   }
 });
 
+router.post(
+  "/gallery/reorder",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const parsed = ReorderGalleryItemsBody.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid reorder payload" });
+        return;
+      }
+
+      await Promise.all(
+        parsed.data.items.map((item) =>
+          db
+            .update(galleryItemsTable)
+            .set({ sortOrder: item.sortOrder })
+            .where(eq(galleryItemsTable.id, item.id)),
+        ),
+      );
+
+      const rows = await db
+        .select()
+        .from(galleryItemsTable)
+        .orderBy(asc(galleryItemsTable.sortOrder), asc(galleryItemsTable.id));
+
+      res.json(ReorderGalleryItemsResponse.parse(rows.map(formatGalleryItem)));
+    } catch (err) {
+      req.log.error({ err }, "Error reordering gallery");
+      res.status(500).json({ error: "Failed to reorder gallery" });
+    }
+  },
+);
+
 router.patch("/gallery/:id", requireAdmin, async (req: Request, res: Response) => {
   try {
     const paramsParsed = UpdateGalleryItemParams.safeParse(req.params);
     const bodyParsed = UpdateGalleryItemBody.safeParse(req.body);
     if (!paramsParsed.success || !bodyParsed.success) {
-      res.status(400).json({ error: "Invalid gallery item update" });
+      res.status(400).json({ error: "Invalid gallery update" });
       return;
     }
 

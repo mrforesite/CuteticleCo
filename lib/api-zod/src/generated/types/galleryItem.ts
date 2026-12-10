@@ -9,6 +9,8 @@
 export interface GalleryItem {
   id: number;
   title: string;
+  /** @nullable */
+  altText?: string | null;
   category: string;
   /** @nullable */
   caption?: string | null;

@@ -9,3 +9,4 @@ export * from "./clientReviews";
 export * from "./bookingRequests";
 export * from "./contactInquiries";
 export * from "./instagramPosts";
+export * from "./studioFaqs";

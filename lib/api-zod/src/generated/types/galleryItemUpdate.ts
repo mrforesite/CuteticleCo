@@ -9,6 +9,8 @@
 export interface GalleryItemUpdate {
   /** @minLength 1 */
   title?: string;
+  /** @nullable */
+  altText?: string | null;
   /** @minLength 1 */
   category?: string;
   /** @nullable */

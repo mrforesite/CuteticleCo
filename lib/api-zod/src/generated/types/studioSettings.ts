@@ -13,6 +13,10 @@ export interface StudioSettings {
   studioName: string;
   founderName: string;
   /** @nullable */
+  founderBio?: string | null;
+  /** @nullable */
+  founderPhotoPath?: string | null;
+  /** @nullable */
   tagline?: string | null;
   /** @nullable */
   aboutSummary?: string | null;
@@ -27,6 +31,8 @@ export interface StudioSettings {
   whatsappNumber?: string | null;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  googleMapsEmbedUrl?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
   /** @nullable */

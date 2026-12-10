@@ -1,4 +1,10 @@
-import { db, serviceCategoriesTable, staffMembersTable, studioSettingsTable } from "@workspace/db";
+import {
+  db,
+  serviceCategoriesTable,
+  staffMembersTable,
+  studioFaqsTable,
+  studioSettingsTable,
+} from "@workspace/db";
 import { logger } from "./logger";
 
 const INITIAL_CATEGORIES = [
@@ -95,6 +101,62 @@ export async function ensureDefaultStudioData(): Promise<void> {
         isActive: true,
       });
       logger.info("Seeded default staff member: Diana Singh");
+    }
+
+    const existingFaqs = await db.select().from(studioFaqsTable).limit(1);
+    if (existingFaqs.length === 0) {
+      await db.insert(studioFaqsTable).values([
+        {
+          question: "How do I book an appointment?",
+          answer: null,
+          category: "Booking",
+          isPublished: false,
+          sortOrder: 1,
+        },
+        {
+          question: "How do I reschedule?",
+          answer: null,
+          category: "Booking",
+          isPublished: false,
+          sortOrder: 2,
+        },
+        {
+          question: "Are deposits required?",
+          answer: null,
+          category: "Policies",
+          isPublished: false,
+          sortOrder: 3,
+        },
+        {
+          question: "What is the cancellation policy?",
+          answer: null,
+          category: "Policies",
+          isPublished: false,
+          sortOrder: 4,
+        },
+        {
+          question: "What payment methods are accepted?",
+          answer: null,
+          category: "Payments",
+          isPublished: false,
+          sortOrder: 5,
+        },
+        {
+          question: "How should I prepare for my appointment?",
+          answer: null,
+          category: "Preparation",
+          isPublished: false,
+          sortOrder: 6,
+        },
+        {
+          question: "How can I contact The Cuteticle Co.?",
+          answer: null,
+          category: "General",
+          isPublished: false,
+          sortOrder: 7,
+        },
+      ]);
+      logger.info("Seeded 7 unpublished FAQ topics (no invented policy answers)");
     }
 
     seeded = true;
