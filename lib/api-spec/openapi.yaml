@@ -24,6 +24,8 @@ tags:
     description: Client appointment requests and management
   - name: inquiries
     description: Client contact inquiries
+  - name: instagram
+    description: Administrator-managed Instagram showcase posts
   - name: admin
     description: Studio administrative dashboard summary
   - name: Storage
@@ -624,6 +626,104 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteConfirmation"
 
+  /instagram-posts:
+    get:
+      operationId: listInstagramPosts
+      tags: [instagram]
+      summary: List administrator-managed Instagram showcase posts
+      parameters:
+        - name: includeUnpublished
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of Instagram showcase posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InstagramPost"
+    post:
+      operationId: createInstagramPost
+      tags: [instagram]
+      summary: Add an Instagram showcase post (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstagramPostInput"
+      responses:
+        "201":
+          description: Created Instagram post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstagramPost"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /instagram-posts/{id}:
+    patch:
+      operationId: updateInstagramPost
+      tags: [instagram]
+      summary: Update an Instagram showcase post (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstagramPostUpdate"
+      responses:
+        "200":
+          description: Updated Instagram post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstagramPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteInstagramPost
+      tags: [instagram]
+      summary: Delete an Instagram showcase post (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /admin/summary:
     get:
       operationId: getAdminSummary
@@ -816,9 +916,13 @@ components:
           type: ["string", "null"]
         contactPhone:
           type: ["string", "null"]
+        whatsappNumber:
+          type: ["string", "null"]
         address:
           type: ["string", "null"]
         bookingPolicyNote:
+          type: ["string", "null"]
+        privacyPolicyNote:
           type: ["string", "null"]
         businessHours:
           type: array
@@ -848,9 +952,13 @@ components:
           type: ["string", "null"]
         contactPhone:
           type: ["string", "null"]
+        whatsappNumber:
+          type: ["string", "null"]
         address:
           type: ["string", "null"]
         bookingPolicyNote:
+          type: ["string", "null"]
+        privacyPolicyNote:
           type: ["string", "null"]
         businessHours:
           type: array
@@ -1241,3 +1349,55 @@ components:
           type: string
         metadata:
           $ref: "#/components/schemas/UploadUrlRequest"
+
+    InstagramPost:
+      type: object
+      required: [id, imageUrl, postUrl, isPublished, sortOrder, createdAt]
+      properties:
+        id:
+          type: integer
+        imageUrl:
+          type: string
+        caption:
+          type: ["string", "null"]
+        postUrl:
+          type: string
+        isPublished:
+          type: boolean
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+
+    InstagramPostInput:
+      type: object
+      required: [imageUrl, postUrl]
+      properties:
+        imageUrl:
+          type: string
+          minLength: 1
+        caption:
+          type: ["string", "null"]
+        postUrl:
+          type: string
+          minLength: 1
+        isPublished:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    InstagramPostUpdate:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          minLength: 1
+        caption:
+          type: ["string", "null"]
+        postUrl:
+          type: string
+          minLength: 1
+        isPublished:
+          type: boolean
+        sortOrder:
+          type: integer

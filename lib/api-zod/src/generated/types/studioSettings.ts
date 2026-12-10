@@ -23,9 +23,13 @@ export interface StudioSettings {
   /** @nullable */
   contactPhone?: string | null;
   /** @nullable */
+  whatsappNumber?: string | null;
+  /** @nullable */
   address?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
+  /** @nullable */
+  privacyPolicyNote?: string | null;
   businessHours: BusinessHourEntry[];
   updatedAt: string;
 }

@@ -20,8 +20,10 @@ export const studioSettingsTable = pgTable("studio_settings", {
     .default("https://www.instagram.com/thecuteticleco/"),
   contactEmail: text("contact_email"),
   contactPhone: text("contact_phone"),
+  whatsappNumber: text("whatsapp_number"),
   address: text("address"),
   bookingPolicyNote: text("booking_policy_note"),
+  privacyPolicyNote: text("privacy_policy_note"),
   businessHours: jsonb("business_hours")
     .$type<BusinessHourRow[]>()
     .notNull()

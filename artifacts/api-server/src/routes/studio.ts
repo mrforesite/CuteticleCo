@@ -22,8 +22,10 @@ function formatStudioSettings(row: typeof studioSettingsTable.$inferSelect) {
     instagramUrl: row.instagramUrl,
     contactEmail: row.contactEmail ?? null,
     contactPhone: row.contactPhone ?? null,
+    whatsappNumber: row.whatsappNumber ?? null,
     address: row.address ?? null,
     bookingPolicyNote: row.bookingPolicyNote ?? null,
+    privacyPolicyNote: row.privacyPolicyNote ?? null,
     businessHours: Array.isArray(row.businessHours) ? row.businessHours : [],
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -78,9 +80,12 @@ router.patch(
       if (data.instagramUrl !== undefined) updatePayload.instagramUrl = data.instagramUrl;
       if (data.contactEmail !== undefined) updatePayload.contactEmail = data.contactEmail;
       if (data.contactPhone !== undefined) updatePayload.contactPhone = data.contactPhone;
+      if (data.whatsappNumber !== undefined) updatePayload.whatsappNumber = data.whatsappNumber;
       if (data.address !== undefined) updatePayload.address = data.address;
       if (data.bookingPolicyNote !== undefined)
         updatePayload.bookingPolicyNote = data.bookingPolicyNote;
+      if (data.privacyPolicyNote !== undefined)
+        updatePayload.privacyPolicyNote = data.privacyPolicyNote;
       if (data.businessHours !== undefined) {
         updatePayload.businessHours = data.businessHours.map((h) => ({
           day: h.day,

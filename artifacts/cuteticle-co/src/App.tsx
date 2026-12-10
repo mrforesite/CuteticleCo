@@ -15,6 +15,7 @@ import Gallery from "@/pages/gallery";
 import Contact from "@/pages/contact";
 import Book from "@/pages/book";
 import Admin from "@/pages/admin";
+import { BookingPolicy, PrivacyPolicy } from "@/pages/policies";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
 
@@ -168,6 +169,8 @@ function ClerkProviderWithRoutes() {
               <Route path="/gallery" component={Gallery} />
               <Route path="/contact" component={Contact} />
               <Route path="/book" component={Book} />
+              <Route path="/privacy-policy" component={PrivacyPolicy} />
+              <Route path="/booking-policy" component={BookingPolicy} />
               <Route path="/admin" component={Admin} />
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />

@@ -55,9 +55,13 @@ export interface StudioSettings {
   /** @nullable */
   contactPhone?: string | null;
   /** @nullable */
+  whatsappNumber?: string | null;
+  /** @nullable */
   address?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
+  /** @nullable */
+  privacyPolicyNote?: string | null;
   businessHours: BusinessHourEntry[];
   updatedAt: string;
 }
@@ -79,9 +83,13 @@ export interface StudioSettingsUpdate {
   /** @nullable */
   contactPhone?: string | null;
   /** @nullable */
+  whatsappNumber?: string | null;
+  /** @nullable */
   address?: string | null;
   /** @nullable */
   bookingPolicyNote?: string | null;
+  /** @nullable */
+  privacyPolicyNote?: string | null;
   businessHours?: BusinessHourEntry[];
 }
 
@@ -326,6 +334,39 @@ export interface UploadUrlResponse {
   metadata?: UploadUrlRequest;
 }
 
+export interface InstagramPost {
+  id: number;
+  imageUrl: string;
+  /** @nullable */
+  caption?: string | null;
+  postUrl: string;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface InstagramPostInput {
+  /** @minLength 1 */
+  imageUrl: string;
+  /** @nullable */
+  caption?: string | null;
+  /** @minLength 1 */
+  postUrl: string;
+  isPublished?: boolean;
+  sortOrder?: number;
+}
+
+export interface InstagramPostUpdate {
+  /** @minLength 1 */
+  imageUrl?: string;
+  /** @nullable */
+  caption?: string | null;
+  /** @minLength 1 */
+  postUrl?: string;
+  isPublished?: boolean;
+  sortOrder?: number;
+}
+
 export type ListServicesParams = {
   category?: string;
   includeInactive?: boolean;
@@ -345,5 +386,9 @@ export type ListBookingsParams = {
 
 export type ListInquiriesParams = {
   status?: string;
+};
+
+export type ListInstagramPostsParams = {
+  includeUnpublished?: boolean;
 };
 

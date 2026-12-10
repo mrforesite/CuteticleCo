@@ -9,7 +9,8 @@ import {
   useListReviews, getListReviewsQueryKey, useCreateReview, useUpdateReview, useDeleteReview,
   useListBookings, getListBookingsQueryKey, useUpdateBooking, useDeleteBooking,
   useListInquiries, getListInquiriesQueryKey, useUpdateInquiry, useDeleteInquiry,
-  type StudioService, type GalleryItem, type ClientReview, type BusinessHourEntry, type BookingRequest,
+  useListInstagramPosts, getListInstagramPostsQueryKey, useCreateInstagramPost, useUpdateInstagramPost, useDeleteInstagramPost,
+  type StudioService, type GalleryItem, type ClientReview, type BusinessHourEntry, type BookingRequest, type InstagramPost,
 } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -107,13 +108,13 @@ export function SettingsSection() {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const init = useRef(false);
-  const [f, setF] = useState({ studioName: "", founderName: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", address: "", bookingPolicyNote: "" });
+  const [f, setF] = useState({ studioName: "", founderName: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", whatsappNumber: "", address: "", bookingPolicyNote: "", privacyPolicyNote: "" });
   const [hours, setHours] = useState<BusinessHourEntry[]>([]);
 
   useEffect(() => {
     if (!s || init.current) return;
     init.current = true;
-    setF({ studioName: s.studioName, founderName: s.founderName, tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", address: s.address ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "" });
+    setF({ studioName: s.studioName, founderName: s.founderName, tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", whatsappNumber: s.whatsappNumber ?? "", address: s.address ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "", privacyPolicyNote: s.privacyPolicyNote ?? "" });
     setHours(DAYS.map((d) => s.businessHours.find((h) => h.day === d) ?? { day: d, openTime: null, closeTime: null, isClosed: false, note: null }));
   }, [s]);
 
@@ -134,7 +135,7 @@ export function SettingsSection() {
     e.preventDefault();
     save({
       studioName: f.studioName, founderName: f.founderName, instagramUrl: f.instagramUrl,
-      tagline: n(f.tagline), aboutSummary: n(f.aboutSummary), contactEmail: n(f.contactEmail), contactPhone: n(f.contactPhone), address: n(f.address), bookingPolicyNote: n(f.bookingPolicyNote),
+      tagline: n(f.tagline), aboutSummary: n(f.aboutSummary), contactEmail: n(f.contactEmail), contactPhone: n(f.contactPhone), whatsappNumber: n(f.whatsappNumber), address: n(f.address), bookingPolicyNote: n(f.bookingPolicyNote), privacyPolicyNote: n(f.privacyPolicyNote),
       businessHours: hours.filter((h) => h.isClosed || h.openTime),
     });
   };
@@ -173,8 +174,10 @@ export function SettingsSection() {
             {inp("aboutSummary", "About summary", { area: true, full: true })}
             {inp("instagramUrl", "Instagram URL", { full: true })}
             {inp("contactEmail", "Contact email", { type: "email" })}{inp("contactPhone", "Contact phone")}
+            {inp("whatsappNumber", "Verified WhatsApp business number (enables floating WhatsApp button)", { full: true })}
             {inp("address", "Address", { area: true, full: true })}
             {inp("bookingPolicyNote", "Booking policy note", { area: true, full: true })}
+            {inp("privacyPolicyNote", "Privacy policy note", { area: true, full: true })}
           </div>
         </Panel>
         <Panel eyebrow="Leave a day blank to hide it" title="Business hours">
@@ -512,6 +515,150 @@ export function InquiriesSection() {
           ))}
         </div>
       )}
+    </Panel>
+  );
+}
+
+/* ---------------- INSTAGRAM FEED ---------------- */
+export function InstagramSection() {
+  const { data, isLoading } = useListInstagramPosts({ includeUnpublished: true });
+  const create = useCreateInstagramPost();
+  const update = useUpdateInstagramPost();
+  const del = useDeleteInstagramPost();
+  const { upload, uploading } = useObjectUpload();
+  const inv = useInvalidate();
+  const { toast } = useToast();
+  const key = getListInstagramPostsQueryKey() as unknown as unknown[];
+  const [edit, setEdit] = useState<InstagramPost | "new" | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [f, setF] = useState({ imageUrl: "", postUrl: "https://www.instagram.com/thecuteticleco/", caption: "", isPublished: true, sortOrder: "0" });
+
+  const open = (p: InstagramPost | "new") => {
+    setEdit(p);
+    setFile(null);
+    setF(
+      p === "new"
+        ? { imageUrl: "", postUrl: "https://www.instagram.com/thecuteticleco/", caption: "", isPublished: true, sortOrder: "0" }
+        : { imageUrl: p.imageUrl, postUrl: p.postUrl, caption: p.caption ?? "", isPublished: p.isPublished, sortOrder: String(p.sortOrder) },
+    );
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    let imageUrl = f.imageUrl;
+    try {
+      if (file) imageUrl = `/api/storage${await upload(file)}`;
+    } catch {
+      toast({ title: "Upload failed", variant: "destructive" });
+      return;
+    }
+    if (!imageUrl) {
+      toast({ title: "Please choose a photo", variant: "destructive" });
+      return;
+    }
+    const payload = {
+      imageUrl,
+      postUrl: f.postUrl.trim() || "https://www.instagram.com/thecuteticleco/",
+      caption: f.caption.trim() || null,
+      isPublished: f.isPublished,
+      sortOrder: Number(f.sortOrder) || 0,
+    };
+    const done = { onSuccess: () => { inv(key); setEdit(null); toast({ title: "Instagram feed updated" }); } };
+    if (edit === "new") create.mutate({ data: payload }, done);
+    else if (edit) update.mutate({ id: edit.id, data: payload }, done);
+  };
+
+  const preview = file ? URL.createObjectURL(file) : f.imageUrl ? resolveImage(f.imageUrl) : null;
+
+  return (
+    <Panel
+      eyebrow="Curated Instagram grid"
+      title="Instagram feed"
+      action={
+        <button type="button" className="btn-primary !py-2.5" onClick={() => open("new")} data-testid="button-add-instagram">
+          <Plus size={14} /> Add post
+        </button>
+      }
+    >
+      {isLoading ? (
+        <Skeletons />
+      ) : !data?.length ? (
+        <Empty
+          title="No Instagram posts added yet"
+          text="Upload studio images and link them to your @thecuteticleco posts to populate the homepage Instagram grid."
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {data.map((p) => (
+            <div key={p.id} className={`overflow-hidden rounded-2xl border border-border bg-ivory ${p.isPublished ? "" : "opacity-60"}`} data-testid={`card-admin-instagram-${p.id}`}>
+              <div className="aspect-square overflow-hidden">
+                <img src={resolveImage(p.imageUrl)} alt={p.caption ?? "Instagram post"} className="h-full w-full object-cover" />
+              </div>
+              <div className="flex items-center justify-between gap-2 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-espresso">{p.caption || "Instagram post"}</p>
+                  <a href={p.postUrl} target="_blank" rel="noreferrer" className="block truncate text-xs text-gold hover:underline">
+                    View link
+                  </a>
+                </div>
+                <div className="flex gap-1">
+                  <button type="button" className={iconBtn} onClick={() => open(p)} aria-label="Edit" data-testid={`button-edit-instagram-${p.id}`}>
+                    <Pencil size={13} />
+                  </button>
+                  <ConfirmDelete label="this Instagram post" onConfirm={() => del.mutate({ id: p.id }, { onSuccess: () => inv(key) })}>
+                    <button type="button" className={iconBtn} aria-label="Delete" data-testid={`button-delete-instagram-${p.id}`}>
+                      <Trash2 size={13} />
+                    </button>
+                  </ConfirmDelete>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border-gold/30 bg-ivory sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-normal">
+              {edit === "new" ? "Add Instagram post" : "Edit Instagram post"}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            <label className="sm:col-span-2 flex aspect-[16/10] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-gold/50 bg-white text-sm text-espresso/60">
+              {preview ? (
+                <img src={preview} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex flex-col items-center gap-2">
+                  <Upload size={18} className="text-gold" />
+                  Choose an image
+                </span>
+              )}
+              <input type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <div className="sm:col-span-2">
+              <label className="field-label">Instagram post link</label>
+              <input required type="url" className="field" value={f.postUrl} onChange={(e) => setF({ ...f, postUrl: e.target.value })} placeholder="https://www.instagram.com/p/..." />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="field-label">Caption (optional)</label>
+              <input className="field" value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} />
+            </div>
+            <div>
+              <label className="field-label">Sort order</label>
+              <input type="number" className="field" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} />
+            </div>
+            <div className="flex items-end pb-3">
+              <Toggle checked={f.isPublished} onChange={(v) => setF({ ...f, isPublished: v })} label="Published" />
+            </div>
+            <div className="sm:col-span-2 flex justify-end">
+              <button type="submit" className="btn-primary" disabled={uploading || create.isPending || update.isPending}>
+                {uploading ? "Uploading..." : "Save post"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Panel>
   );
 }

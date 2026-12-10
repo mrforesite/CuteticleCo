@@ -40,9 +40,13 @@ import type {
   HealthStatus,
   InquiryInput,
   InquiryUpdate,
+  InstagramPost,
+  InstagramPostInput,
+  InstagramPostUpdate,
   ListBookingsParams,
   ListGalleryItemsParams,
   ListInquiriesParams,
+  ListInstagramPostsParams,
   ListReviewsParams,
   ListServicesParams,
   ReviewInput,
@@ -2186,6 +2190,331 @@ export const useDeleteInquiry = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteInquiryMutationOptions(options), queryClient);
+    }
+
+export const getListInstagramPostsUrl = (params?: ListInstagramPostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/instagram-posts?${stringifiedParams}` : `/api/instagram-posts`
+}
+
+/**
+ * @summary List administrator-managed Instagram showcase posts
+ */
+export const listInstagramPosts = async (params?: ListInstagramPostsParams, options?: Parameters<typeof customFetch>[1]): Promise<InstagramPost[]> => {
+
+  return customFetch<InstagramPost[]>(getListInstagramPostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInstagramPostsQueryKey = (params?: ListInstagramPostsParams,) => {
+    return [
+    `/api/instagram-posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListInstagramPostsQueryOptions = <TData = Awaited<ReturnType<typeof listInstagramPosts>>, TError = ErrorType<unknown>>(params?: ListInstagramPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInstagramPostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInstagramPosts>>> = ({ signal }) => listInstagramPosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInstagramPostsQueryResult = NonNullable<Awaited<ReturnType<typeof listInstagramPosts>>>
+export type ListInstagramPostsQueryError = ErrorType<unknown>
+
+
+/** @summary List administrator-managed Instagram showcase posts */
+export function useListInstagramPosts<TData = Awaited<ReturnType<typeof listInstagramPosts>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListInstagramPostsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstagramPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listInstagramPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List administrator-managed Instagram showcase posts */
+export function useListInstagramPosts<TData = Awaited<ReturnType<typeof listInstagramPosts>>, TError = ErrorType<unknown>>(
+ params?: ListInstagramPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstagramPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listInstagramPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List administrator-managed Instagram showcase posts */
+export function useListInstagramPosts<TData = Awaited<ReturnType<typeof listInstagramPosts>>, TError = ErrorType<unknown>>(
+ params?: ListInstagramPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List administrator-managed Instagram showcase posts */
+export function useListInstagramPosts<TData = Awaited<ReturnType<typeof listInstagramPosts>>, TError = ErrorType<unknown>>(
+ params?: ListInstagramPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstagramPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInstagramPostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateInstagramPostUrl = () => {
+
+
+
+
+  return `/api/instagram-posts`
+}
+
+/**
+ * @summary Add an Instagram showcase post (admin only)
+ */
+export const createInstagramPost = async (instagramPostInput: InstagramPostInput, options?: Parameters<typeof customFetch>[1]): Promise<InstagramPost> => {
+
+  return customFetch<InstagramPost>(getCreateInstagramPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(instagramPostInput)
+  }
+);}
+
+
+
+
+
+export const getCreateInstagramPostMutationKey = () => ['createInstagramPost'] as const;
+
+export const getCreateInstagramPostMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInstagramPost>>, TError,CreateInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createInstagramPost>>, TError,CreateInstagramPostMutationVariables, TContext> => {
+
+const mutationKey = getCreateInstagramPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInstagramPost>>, CreateInstagramPostMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createInstagramPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateInstagramPostMutationResult = NonNullable<Awaited<ReturnType<typeof createInstagramPost>>>
+    export type CreateInstagramPostMutationBody = BodyType<InstagramPostInput>
+    export type CreateInstagramPostMutationError = ErrorType<ErrorEnvelope>
+    export type CreateInstagramPostMutationVariables = {data: BodyType<InstagramPostInput>}
+
+    /** @summary Add an Instagram showcase post (admin only) */
+export const useCreateInstagramPost = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInstagramPost>>, TError,CreateInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createInstagramPost>>,
+        TError,
+        CreateInstagramPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateInstagramPostMutationOptions(options), queryClient);
+    }
+
+export const getUpdateInstagramPostUrl = (id: number,) => {
+
+
+
+
+  return `/api/instagram-posts/${id}`
+}
+
+/**
+ * @summary Update an Instagram showcase post (admin only)
+ */
+export const updateInstagramPost = async (id: number,
+    instagramPostUpdate: InstagramPostUpdate, options?: Parameters<typeof customFetch>[1]): Promise<InstagramPost> => {
+
+  return customFetch<InstagramPost>(getUpdateInstagramPostUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(instagramPostUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateInstagramPostMutationKey = () => ['updateInstagramPost'] as const;
+
+export const getUpdateInstagramPostMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInstagramPost>>, TError,UpdateInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateInstagramPost>>, TError,UpdateInstagramPostMutationVariables, TContext> => {
+
+const mutationKey = getUpdateInstagramPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateInstagramPost>>, UpdateInstagramPostMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateInstagramPost(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateInstagramPostMutationResult = NonNullable<Awaited<ReturnType<typeof updateInstagramPost>>>
+    export type UpdateInstagramPostMutationBody = BodyType<InstagramPostUpdate>
+    export type UpdateInstagramPostMutationError = ErrorType<ErrorEnvelope>
+    export type UpdateInstagramPostMutationVariables = {id: number;data: BodyType<InstagramPostUpdate>}
+
+    /** @summary Update an Instagram showcase post (admin only) */
+export const useUpdateInstagramPost = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInstagramPost>>, TError,UpdateInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateInstagramPost>>,
+        TError,
+        UpdateInstagramPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateInstagramPostMutationOptions(options), queryClient);
+    }
+
+export const getDeleteInstagramPostUrl = (id: number,) => {
+
+
+
+
+  return `/api/instagram-posts/${id}`
+}
+
+/**
+ * @summary Delete an Instagram showcase post (admin only)
+ */
+export const deleteInstagramPost = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteConfirmation> => {
+
+  return customFetch<DeleteConfirmation>(getDeleteInstagramPostUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteInstagramPostMutationKey = () => ['deleteInstagramPost'] as const;
+
+export const getDeleteInstagramPostMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInstagramPost>>, TError,DeleteInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteInstagramPost>>, TError,DeleteInstagramPostMutationVariables, TContext> => {
+
+const mutationKey = getDeleteInstagramPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteInstagramPost>>, DeleteInstagramPostMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteInstagramPost(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteInstagramPostMutationResult = NonNullable<Awaited<ReturnType<typeof deleteInstagramPost>>>
+
+    export type DeleteInstagramPostMutationError = ErrorType<ErrorEnvelope>
+    export type DeleteInstagramPostMutationVariables = {id: number}
+
+    /** @summary Delete an Instagram showcase post (admin only) */
+export const useDeleteInstagramPost = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInstagramPost>>, TError,DeleteInstagramPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteInstagramPost>>,
+        TError,
+        DeleteInstagramPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteInstagramPostMutationOptions(options), queryClient);
     }
 
 export const getGetAdminSummaryUrl = () => {

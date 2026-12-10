@@ -5,6 +5,7 @@ import bookingsRouter from "./bookings";
 import galleryRouter from "./gallery";
 import healthRouter from "./health";
 import inquiriesRouter from "./inquiries";
+import instagramRouter from "./instagram";
 import reviewsRouter from "./reviews";
 import servicesRouter from "./services";
 import storageRouter from "./storage";
@@ -20,6 +21,7 @@ router.use(galleryRouter);
 router.use(reviewsRouter);
 router.use(bookingsRouter);
 router.use(inquiriesRouter);
+router.use(instagramRouter);
 router.use(adminRouter);
 router.use(storageRouter);
 

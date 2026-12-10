@@ -54,8 +54,10 @@ export const GetStudioSettingsResponse = zod.object({
   "instagramUrl": zod.string(),
   "contactEmail": zod.string().nullish(),
   "contactPhone": zod.string().nullish(),
+  "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
+  "privacyPolicyNote": zod.string().nullish(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -85,8 +87,10 @@ export const UpdateStudioSettingsBody = zod.object({
   "instagramUrl": zod.string().optional(),
   "contactEmail": zod.string().nullish(),
   "contactPhone": zod.string().nullish(),
+  "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
+  "privacyPolicyNote": zod.string().nullish(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -106,8 +110,10 @@ export const UpdateStudioSettingsResponse = zod.object({
   "instagramUrl": zod.string(),
   "contactEmail": zod.string().nullish(),
   "contactPhone": zod.string().nullish(),
+  "whatsappNumber": zod.string().nullish(),
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
+  "privacyPolicyNote": zod.string().nullish(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -640,6 +646,98 @@ export const DeleteInquiryParams = zod.object({
 })
 
 export const DeleteInquiryResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+
+/**
+ * @summary List administrator-managed Instagram showcase posts
+ */
+export const ListInstagramPostsQueryParams = zod.object({
+  "includeUnpublished": zod.coerce.boolean().optional()
+})
+
+export const ListInstagramPostsResponseItem = zod.object({
+  "id": zod.int(),
+  "imageUrl": zod.string(),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+export const ListInstagramPostsResponse = zod.array(ListInstagramPostsResponseItem)
+
+
+/**
+ * @summary Add an Instagram showcase post (admin only)
+ */
+export const createInstagramPostBodyImageUrlMin = 1;
+
+export const createInstagramPostBodyPostUrlMin = 1;
+
+
+
+export const CreateInstagramPostBody = zod.object({
+  "imageUrl": zod.string().min(createInstagramPostBodyImageUrlMin),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string().min(createInstagramPostBodyPostUrlMin),
+  "isPublished": zod.boolean().optional(),
+  "sortOrder": zod.int().optional()
+})
+
+export const CreateInstagramPostResponse = zod.object({
+  "id": zod.int(),
+  "imageUrl": zod.string(),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Update an Instagram showcase post (admin only)
+ */
+export const UpdateInstagramPostParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateInstagramPostBodyImageUrlMin = 1;
+
+export const updateInstagramPostBodyPostUrlMin = 1;
+
+
+
+export const UpdateInstagramPostBody = zod.object({
+  "imageUrl": zod.string().min(updateInstagramPostBodyImageUrlMin).optional(),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string().min(updateInstagramPostBodyPostUrlMin).optional(),
+  "isPublished": zod.boolean().optional(),
+  "sortOrder": zod.int().optional()
+})
+
+export const UpdateInstagramPostResponse = zod.object({
+  "id": zod.int(),
+  "imageUrl": zod.string(),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string(),
+  "isPublished": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete an Instagram showcase post (admin only)
+ */
+export const DeleteInstagramPostParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteInstagramPostResponse = zod.object({
   "deleted": zod.boolean(),
   "id": zod.int()
 })

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, Instagram, ArrowUpRight } from "lucide-react";
+import { Menu, X, Instagram, ArrowUpRight, MessageCircle } from "lucide-react";
 import { useGetStudioSettings } from "@workspace/api-client-react";
 import { INSTAGRAM_URL, logoUrl } from "@/lib/site";
 
@@ -13,7 +13,21 @@ const NAV = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Wordmark({ light = false, size = "md" }: { light?: boolean; size?: "md" | "lg" }) {
+const FOOTER_SERVICE_CATEGORIES = [
+  { label: "Nail Care & Enhancements", href: "/services?category=Nail%20Care" },
+  { label: "Full-Body Waxing", href: "/services?category=Full-Body%20Waxing" },
+  { label: "Makeup", href: "/services?category=Makeup" },
+  { label: "Lash Services", href: "/services?category=Lash%20%26%20Brow" },
+  { label: "Brow Services", href: "/services?category=Lash%20%26%20Brow" },
+];
+
+export function Wordmark({
+  light = false,
+  size = "md",
+}: {
+  light?: boolean;
+  size?: "md" | "lg";
+}) {
   const { data: settings } = useGetStudioSettings();
   const src = logoUrl(settings?.logoObjectPath);
   if (src) {
@@ -21,28 +35,45 @@ export function Wordmark({ light = false, size = "md" }: { light?: boolean; size
       <img
         src={src}
         alt={settings?.studioName ?? "The Cuteticle Co."}
-        className={size === "lg" ? "h-16 w-auto max-w-[240px] object-contain" : "h-10 w-auto max-w-[180px] object-contain"}
+        className={
+          size === "lg"
+            ? "h-16 w-auto max-w-[240px] object-contain"
+            : "h-10 w-auto max-w-[180px] object-contain"
+        }
         data-testid="img-logo"
       />
     );
   }
   return (
-    <span className={`flex flex-col leading-none ${light ? "text-ivory" : "text-espresso"}`} data-testid="text-wordmark">
-      <span className={`font-serif ${size === "lg" ? "text-3xl" : "text-[1.35rem]"} tracking-tight`}>
-        The Cuteticle <em className="text-gold not-italic font-serif italic">Co.</em>
+    <span
+      className={`flex flex-col leading-none ${light ? "text-ivory" : "text-espresso"}`}
+      data-testid="text-wordmark"
+    >
+      <span
+        className={`font-serif ${size === "lg" ? "text-3xl" : "text-[1.35rem]"} tracking-tight`}
+      >
+        The Cuteticle <em className="font-serif italic text-gold">Co.</em>
       </span>
     </span>
   );
 }
 
-export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+export function Reveal({
+  children,
+  delay = 0,
+  className,
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -53,7 +84,10 @@ function Header() {
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => setOpen(false), [location]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location]);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12);
     on();
@@ -64,16 +98,23 @@ function Header() {
   return (
     <header
       className={`sticky top-0 z-50 transition-all duration-500 ${
-        scrolled ? "bg-ivory/90 backdrop-blur-md border-b border-gold/20" : "bg-ivory/0 border-b border-transparent"
+        scrolled
+          ? "border-b border-gold/20 bg-ivory/95 backdrop-blur-md"
+          : "border-b border-transparent bg-ivory/0"
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-10">
-        <Link href="/" data-testid="link-home-logo" aria-label="The Cuteticle Co. home">
+        <Link
+          href="/"
+          data-testid="link-home-logo"
+          aria-label="The Cuteticle Co. home"
+        >
           <Wordmark />
         </Link>
-        <nav className="hidden items-center gap-9 md:flex">
+        <nav className="hidden items-center gap-9 md:flex" aria-label="Main navigation">
           {NAV.map((n) => {
-            const active = n.href === "/" ? location === "/" : location.startsWith(n.href);
+            const active =
+              n.href === "/" ? location === "/" : location.startsWith(n.href);
             return (
               <Link
                 key={n.href}
@@ -85,14 +126,21 @@ function Header() {
               >
                 {n.label}
                 {active && (
-                  <motion.span layoutId="nav-dot" className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-gold" />
+                  <motion.span
+                    layoutId="nav-dot"
+                    className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-gold"
+                  />
                 )}
               </Link>
             );
           })}
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/book" className="btn-primary hidden !py-3 !px-6 sm:inline-flex" data-testid="link-book-now-header">
+          <Link
+            href="/book"
+            className="btn-primary hidden !px-6 !py-3 sm:inline-flex"
+            data-testid="link-book-now-header"
+          >
             Book Now
           </Link>
           <button
@@ -112,11 +160,16 @@ function Header() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.25 }}
             className="border-t border-gold/20 bg-ivory px-6 pb-8 pt-4 md:hidden"
           >
             {NAV.map((n, i) => (
-              <motion.div key={n.href} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
+              <motion.div
+                key={n.href}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04 }}
+              >
                 <Link
                   href={n.href}
                   className="flex items-center justify-between border-b border-border py-4 font-serif text-2xl text-espresso"
@@ -127,7 +180,11 @@ function Header() {
                 </Link>
               </motion.div>
             ))}
-            <Link href="/book" className="btn-primary mt-6 w-full" data-testid="link-book-now-mobile">
+            <Link
+              href="/book"
+              className="btn-primary mt-6 w-full justify-center"
+              data-testid="link-book-now-mobile"
+            >
               Book Now
             </Link>
           </motion.div>
@@ -137,60 +194,149 @@ function Header() {
   );
 }
 
+function FloatingWhatsApp() {
+  const { data: settings } = useGetStudioSettings();
+  const digits = settings?.whatsappNumber?.replace(/[^\d]/g, "") ?? "";
+  if (!digits) return null;
+
+  return (
+    <a
+      href={`https://wa.me/${digits}`}
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Chat with The Cuteticle Co. on WhatsApp"
+      data-testid="link-floating-whatsapp"
+      className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2.5 rounded-full border border-gold/40 bg-espresso px-4 py-3 text-xs font-medium tracking-[0.14em] uppercase text-ivory shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-espresso/95"
+    >
+      <MessageCircle size={17} className="text-gold" />
+      <span className="hidden sm:inline">WhatsApp</span>
+    </a>
+  );
+}
+
 function Footer() {
   const { data: s } = useGetStudioSettings();
   const ig = s?.instagramUrl || INSTAGRAM_URL;
+
   return (
     <footer className="mt-24 bg-espresso text-ivory">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-10">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.9fr_1fr_1.1fr] md:px-10">
         <div>
           <Wordmark light />
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/65">
-            {s?.tagline || "A boutique beauty studio by Diana Singh. One client, one chair, your full attention."}
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/70">
+            {s?.tagline ||
+              "Designed by a working woman, with working women in mind."}
           </p>
           <a
             href={ig}
             target="_blank"
             rel="noreferrer"
-            className="mt-6 inline-flex items-center gap-2 text-sm text-gold hover:text-ivory transition-colors"
+            className="mt-6 inline-flex items-center gap-2 text-sm text-gold transition-colors hover:text-ivory"
             data-testid="link-footer-instagram"
           >
             <Instagram size={16} /> @thecuteticleco
           </a>
         </div>
+
         <div>
-          <p className="eyebrow !text-gold">Explore</p>
+          <p className="eyebrow !text-gold">Navigation</p>
           <ul className="mt-5 space-y-3 text-sm text-ivory/75">
             {[...NAV, { href: "/book", label: "Book Now" }].map((n) => (
               <li key={n.href}>
-                <Link href={n.href} className="hover:text-gold transition-colors" data-testid={`link-footer-${n.label.toLowerCase().replace(" ", "-")}`}>
+                <Link
+                  href={n.href}
+                  className="transition-colors hover:text-gold"
+                  data-testid={`link-footer-${n.label.toLowerCase().replace(" ", "-")}`}
+                >
                   {n.label}
                 </Link>
               </li>
             ))}
           </ul>
         </div>
+
         <div>
-          <p className="eyebrow !text-gold">Visit</p>
-          <div className="mt-5 space-y-2 text-sm text-ivory/75">
+          <p className="eyebrow !text-gold">Services</p>
+          <ul className="mt-5 space-y-3 text-sm text-ivory/75">
+            {FOOTER_SERVICE_CATEGORIES.map((c) => (
+              <li key={c.label}>
+                <Link
+                  href={c.href}
+                  className="transition-colors hover:text-gold"
+                >
+                  {c.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="eyebrow !text-gold">Studio Contact</p>
+          <div className="mt-5 space-y-2.5 text-sm text-ivory/75">
             {s?.address && <p className="whitespace-pre-line">{s.address}</p>}
-            {s?.contactEmail && <a className="block hover:text-gold" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>}
-            {s?.contactPhone && <a className="block hover:text-gold" href={`tel:${s.contactPhone}`}>{s.contactPhone}</a>}
+            {s?.contactEmail && (
+              <a
+                className="block transition-colors hover:text-gold"
+                href={`mailto:${s.contactEmail}`}
+              >
+                {s.contactEmail}
+              </a>
+            )}
+            {s?.contactPhone && (
+              <a
+                className="block transition-colors hover:text-gold"
+                href={`tel:${s.contactPhone}`}
+              >
+                {s.contactPhone}
+              </a>
+            )}
             {!s?.address && !s?.contactEmail && !s?.contactPhone && (
               <p className="leading-relaxed text-ivory/60">
-                Studio details are being finalized. Reach us through the{" "}
-                <Link href="/contact" className="text-gold underline-offset-4 hover:underline">inquiry form</Link> or on Instagram.
+                Studio contact details are being finalized. Reach us anytime
+                through our{" "}
+                <Link
+                  href="/contact"
+                  className="text-gold underline-offset-4 hover:underline"
+                >
+                  contact form
+                </Link>{" "}
+                or on Instagram.
               </p>
             )}
           </div>
         </div>
       </div>
+
       <div className="border-t border-ivory/10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-ivory/45 md:flex-row md:px-10">
-          <p>&copy; {new Date().getFullYear()} The Cuteticle Co. Founded by Diana Singh.</p>
-          <Link href="/admin" className="tracking-[0.18em] uppercase hover:text-gold transition-colors" data-testid="link-studio-admin">
-            Studio Admin
-          </Link>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-ivory/50 md:flex-row md:px-10">
+          <p>
+            &copy; {new Date().getFullYear()} The Cuteticle Co. Founded by{" "}
+            {s?.founderName || "Diana Singh"}. All rights reserved.
+          </p>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link
+              href="/privacy-policy"
+              className="transition-colors hover:text-gold"
+              data-testid="link-footer-privacy"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/booking-policy"
+              className="transition-colors hover:text-gold"
+              data-testid="link-footer-booking-policy"
+            >
+              Booking Policy
+            </Link>
+            <Link
+              href="/admin"
+              className="tracking-[0.16em] uppercase transition-colors hover:text-gold"
+              data-testid="link-studio-admin"
+            >
+              Studio Admin
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
@@ -199,7 +345,10 @@ function Footer() {
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
-  useEffect(() => window.scrollTo({ top: 0 }), [location]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [location]);
+
   return (
     <div className="flex min-h-[100dvh] flex-col bg-ivory">
       <Header />
@@ -207,23 +356,38 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         key={location}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.45 }}
         className="flex-1"
       >
         {children}
       </motion.main>
       <Footer />
+      <FloatingWhatsApp />
     </div>
   );
 }
 
-export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
+export function PageIntro({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <section className="mx-auto max-w-7xl px-6 pb-12 pt-14 md:px-10 md:pt-20">
       <Reveal>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-5 max-w-4xl text-5xl leading-[1.05] text-espresso md:text-7xl">{title}</h1>
-        {children && <div className="mt-6 max-w-2xl text-lg leading-relaxed text-espresso/70">{children}</div>}
+        <h1 className="mt-5 max-w-4xl text-5xl leading-[1.05] text-espresso md:text-7xl">
+          {title}
+        </h1>
+        {children && (
+          <div className="mt-6 max-w-2xl text-lg leading-relaxed text-espresso/70">
+            {children}
+          </div>
+        )}
       </Reveal>
     </section>
   );
