@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useGetStudioSettings } from "@workspace/api-client-react";
 import { SiteLayout, Reveal, PageIntro } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import { img, resolveImage } from "@/lib/site";
 
 const PRINCIPLES = [
@@ -28,6 +29,11 @@ export default function About() {
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="About Diana Singh & The Cuteticle Co. | Beauty Studio Trinidad & Tobago"
+        description="Meet Diana Singh, founder of The Cuteticle Co. — a warm boutique beauty studio in Trinidad and Tobago designed by a working woman, with working women in mind."
+        path="/about"
+      />
       <PageIntro
         eyebrow="Our Story"
         title={

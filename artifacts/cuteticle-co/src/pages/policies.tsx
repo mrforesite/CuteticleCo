@@ -2,12 +2,18 @@ import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useGetStudioSettings } from "@workspace/api-client-react";
 import { PageIntro, Reveal, SiteLayout } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 
 export function PrivacyPolicy() {
   const { data: settings } = useGetStudioSettings();
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="Privacy Policy | The Cuteticle Co."
+        description="Learn how The Cuteticle Co. protects and respects your personal information when booking appointments or submitting enquiries."
+        path="/privacy-policy"
+      />
       <PageIntro eyebrow="Studio Policies" title={<>Privacy <em className="text-gold">Policy.</em></>}>
         How The Cuteticle Co. respects and protects the personal information you share when submitting an inquiry or appointment request.
       </PageIntro>
@@ -55,6 +61,11 @@ export function BookingPolicy() {
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="Booking Policy | The Cuteticle Co."
+        description="Review appointment booking, cancellation, and rescheduling guidelines for The Cuteticle Co. beauty studio."
+        path="/booking-policy"
+      />
       <PageIntro eyebrow="Studio Policies" title={<>Booking <em className="text-gold">Policy.</em></>}>
         Thoughtful guidelines so every client enjoys an unhurried, one-on-one appointment at The Cuteticle Co.
       </PageIntro>

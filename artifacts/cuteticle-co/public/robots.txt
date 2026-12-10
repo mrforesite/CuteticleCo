@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /booking/
+Disallow: /newsletter/unsubscribe/
+Disallow: /api/
+
+Sitemap: /sitemap.xml

@@ -3,7 +3,8 @@ import type { StudioService } from "@workspace/api-client-react";
 export const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 export const INSTAGRAM_URL = "https://www.instagram.com/thecuteticleco/";
 
-export const img = (name: string) => `${BASE}/images/${name}`;
+export const img = (name: string) =>
+  `${BASE}/images/${name.endsWith(".jpg") ? name.replace(/\.jpg$/, ".webp") : name}`;
 
 export const CATEGORIES = [
   {

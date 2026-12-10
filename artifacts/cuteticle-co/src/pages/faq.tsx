@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowRight, ChevronDown, Mail } from "lucide-react";
 import { useListFaqs } from "@workspace/api-client-react";
 import { SiteLayout, PageIntro, Reveal } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 
 export default function Faq() {
   const { data: faqs, isLoading } = useListFaqs();
@@ -12,8 +13,30 @@ export default function Faq() {
     (f) => f.isPublished && f.answer && f.answer.trim().length > 0,
   );
 
+  const faqSchema =
+    published.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: published.map((f) => ({
+            "@type": "Question",
+            name: f.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: f.answer,
+            },
+          })),
+        }
+      : undefined;
+
   return (
     <SiteLayout>
+      <SeoHead
+        title="Frequently Asked Questions | The Cuteticle Co. Trinidad & Tobago"
+        description="Find answers about booking appointments, preparation, studio policies, nail care, waxing, makeup, lashes, and brows at The Cuteticle Co."
+        path="/faq"
+        jsonLd={faqSchema}
+      />
       <PageIntro
         eyebrow="Frequently Asked Questions"
         title={

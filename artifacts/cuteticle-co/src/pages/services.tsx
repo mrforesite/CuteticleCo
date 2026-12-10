@@ -9,6 +9,7 @@ import {
   type StudioService,
 } from "@workspace/api-client-react";
 import { SiteLayout, PageIntro, Reveal } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import {
   ServiceCard,
   ServiceDetailModal,
@@ -74,8 +75,43 @@ export default function Services() {
     }));
   }, [activeCategories, services, normalizedFilter]);
 
+  const serviceCatalogSchema = useMemo(() => {
+    const published = (services ?? []).filter((s) => s.isActive);
+    return {
+      "@context": "https://schema.org",
+      "@type": "OfferCatalog",
+      name: "The Cuteticle Co. Beauty Services",
+      itemListElement: published.map((s) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: s.name,
+          category: s.category,
+          description: s.description,
+          provider: {
+            "@type": "BeautySalon",
+            name: settings?.studioName || "The Cuteticle Co.",
+          },
+          areaServed: { "@type": "Country", name: "Trinidad and Tobago" },
+        },
+        ...(s.pricingType !== "on_request" && s.priceAmount && s.priceAmount > 0
+          ? {
+              price: s.priceAmount,
+              priceCurrency: s.currency || settings?.defaultCurrency || "TTD",
+            }
+          : {}),
+      })),
+    };
+  }, [services, settings]);
+
   return (
     <SiteLayout>
+      <SeoHead
+        title="Beauty Services & Pricing | Nail Care, Waxing, Makeup, Lashes & Brows Trinidad"
+        description="Explore nail care, nail enhancements, full-body waxing, makeup, lash, and brow services at The Cuteticle Co. in Trinidad and Tobago."
+        path="/services"
+        jsonLd={serviceCatalogSchema}
+      />
       <PageIntro
         eyebrow="The Service Catalogue"
         title={

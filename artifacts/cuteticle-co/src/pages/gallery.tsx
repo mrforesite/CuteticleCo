@@ -13,6 +13,7 @@ import {
   type GalleryItem,
 } from "@workspace/api-client-react";
 import { SiteLayout, PageIntro } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import { INSTAGRAM_URL, resolveImage } from "@/lib/site";
 
 export const GALLERY_CATEGORIES = [
@@ -75,6 +76,11 @@ export default function Gallery() {
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="Portfolio Gallery | Nail Artistry, Makeup, Lashes & Brows | The Cuteticle Co."
+        description="Browse real studio photography of nail care, nail enhancements, makeup, lash lifts, and brow artistry at The Cuteticle Co. in Trinidad and Tobago."
+        path="/gallery"
+      />
       <PageIntro
         eyebrow="Portfolio"
         title={

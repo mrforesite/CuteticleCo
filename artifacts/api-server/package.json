@@ -7,6 +7,7 @@
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
+    "test:prod": "esbuild src/production-readiness.test.ts --bundle --platform=node --format=cjs --outfile=dist/prod-readiness.test.cjs && node --test dist/prod-readiness.test.cjs; code=$?; rm -f dist/prod-readiness.test.cjs; exit $code",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

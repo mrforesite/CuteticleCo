@@ -487,13 +487,21 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-ivory">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-espresso focus:px-5 focus:py-2.5 focus:text-xs focus:uppercase focus:tracking-widest focus:text-ivory"
+      >
+        Skip to main content
+      </a>
       <Header />
       <motion.main
+        id="main-content"
+        tabIndex={-1}
         key={location}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.45 }}
-        className="flex-1"
+        className="flex-1 outline-none"
       >
         {children}
       </motion.main>

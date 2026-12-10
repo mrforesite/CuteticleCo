@@ -15,6 +15,7 @@ import {
   useGetStudioSettings,
 } from "@workspace/api-client-react";
 import { SiteLayout, PageIntro, Reveal } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import { INSTAGRAM_URL } from "@/lib/site";
 
 const ENQUIRY_CATEGORIES = [
@@ -98,6 +99,11 @@ export default function Contact() {
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="Contact The Cuteticle Co. | Beauty Studio Enquiries Trinidad & Tobago"
+        description="Send a message, enquire about nail, waxing, makeup, lash, or brow appointments, or connect on Instagram and WhatsApp with The Cuteticle Co."
+        path="/contact"
+      />
       <PageIntro
         eyebrow="Contact"
         title={

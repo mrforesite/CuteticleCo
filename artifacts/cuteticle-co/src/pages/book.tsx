@@ -27,6 +27,7 @@ import {
   type ServiceAddon,
 } from "@workspace/api-client-react";
 import { SiteLayout } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import {
   BASE,
   formatDuration,
@@ -440,6 +441,11 @@ export default function Book() {
 
   return (
     <SiteLayout>
+      <SeoHead
+        title="Book an Appointment Online | The Cuteticle Co. Trinidad & Tobago"
+        description="Reserve your one-on-one nail care, nail enhancement, full-body waxing, makeup, lash, or brow appointment online at The Cuteticle Co."
+        path="/book"
+      />
       <section className="mx-auto max-w-4xl px-5 pb-20 pt-10 md:px-10 md:pt-14">
         <div className="text-center">
           <p className="eyebrow">Online Booking</p>

@@ -19,6 +19,7 @@ import {
   useListReviews,
 } from "@workspace/api-client-react";
 import { SiteLayout, Reveal } from "@/components/site-layout";
+import { SeoHead } from "@/components/seo-head";
 import { INSTAGRAM_URL, img, resolveImage } from "@/lib/site";
 
 const SERVICE_CARDS = [
@@ -165,8 +166,34 @@ export default function Home() {
     };
   });
 
+  const beautySalonSchema: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "BeautySalon",
+    name: settings?.studioName || "The Cuteticle Co.",
+    description:
+      "Boutique beauty studio in Trinidad and Tobago founded by Diana Singh offering nail care, nail enhancements, full-body waxing, makeup, lash, and brow services.",
+    founder: {
+      "@type": "Person",
+      name: settings?.founderName || "Diana Singh",
+    },
+    areaServed: {
+      "@type": "Country",
+      name: "Trinidad and Tobago",
+    },
+    sameAs: [igUrl],
+    ...(settings?.contactEmail ? { email: settings.contactEmail } : {}),
+    ...(settings?.contactPhone ? { telephone: settings.contactPhone } : {}),
+    ...(settings?.address ? { address: settings.address } : {}),
+  };
+
   return (
     <SiteLayout>
+      <SeoHead
+        title="The Cuteticle Co. | Boutique Beauty Studio in Trinidad & Tobago"
+        description="Personalised one-on-one nail care, nail enhancements, full-body waxing, makeup, lash, and brow services in Trinidad and Tobago. Founded by Diana Singh."
+        path="/"
+        jsonLd={beautySalonSchema}
+      />
       {/* 1. HERO SECTION */}
       <section className="relative mx-auto max-w-7xl px-6 pb-20 pt-8 md:px-10 md:pb-28 md:pt-12">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
@@ -252,6 +279,8 @@ export default function Home() {
                     : img("hero-editorial.jpg")
                 }
                 alt="Editorial beauty portrait with a refined nude manicure in warm natural sunlight"
+                fetchPriority="high"
+                decoding="async"
                 className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[1.5rem] object-cover"
               />
             </motion.div>
@@ -312,6 +341,8 @@ export default function Home() {
               <img
                 src={img("gallery-inspiration-2.jpg")}
                 alt="Warm sunlit boutique beauty studio moment"
+                loading="lazy"
+                decoding="async"
                 className="aspect-[4/5] w-full rounded-[1.5rem] object-cover"
               />
             </div>

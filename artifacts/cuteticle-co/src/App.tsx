@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
 import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
@@ -7,18 +8,38 @@ import { Route, Switch, useLocation, Router as WouterRouter, Link } from "wouter
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
-import About from "@/pages/about";
-import Services from "@/pages/services";
-import Gallery from "@/pages/gallery";
-import Contact from "@/pages/contact";
-import Faq from "@/pages/faq";
-import Book from "@/pages/book";
-import ManageBooking from "@/pages/manage-booking";
-import NewsletterUnsubscribePage from "@/pages/newsletter-unsubscribe";
-import Admin from "@/pages/admin";
-import { BookingPolicy, PrivacyPolicy } from "@/pages/policies";
+
+const About = lazy(() => import("@/pages/about"));
+const Services = lazy(() => import("@/pages/services"));
+const Gallery = lazy(() => import("@/pages/gallery"));
+const Contact = lazy(() => import("@/pages/contact"));
+const Faq = lazy(() => import("@/pages/faq"));
+const Book = lazy(() => import("@/pages/book"));
+const ManageBooking = lazy(() => import("@/pages/manage-booking"));
+const NewsletterUnsubscribePage = lazy(
+  () => import("@/pages/newsletter-unsubscribe"),
+);
+const Admin = lazy(() => import("@/pages/admin"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+const BookingPolicy = lazy(() =>
+  import("@/pages/policies").then((m) => ({ default: m.BookingPolicy })),
+);
+const PrivacyPolicy = lazy(() =>
+  import("@/pages/policies").then((m) => ({ default: m.PrivacyPolicy })),
+);
+
+function RouteFallback() {
+  return (
+    <div
+      className="flex min-h-[60dvh] items-center justify-center bg-ivory"
+      aria-busy="true"
+      aria-label="Loading page"
+    >
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold/30 border-t-gold" />
+    </div>
+  );
+}
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
 
@@ -165,23 +186,30 @@ function ClerkProviderWithRoutes() {
         <ClerkQueryClientCacheInvalidator />
         <TooltipProvider>
           <RoutedErrorBoundary>
-            <Switch>
-              <Route path="/" component={Home} />
-              <Route path="/about" component={About} />
-              <Route path="/services" component={Services} />
-              <Route path="/gallery" component={Gallery} />
-              <Route path="/faq" component={Faq} />
-              <Route path="/contact" component={Contact} />
-              <Route path="/book" component={Book} />
-              <Route path="/booking/:token" component={ManageBooking} />
-              <Route path="/newsletter/unsubscribe/:token" component={NewsletterUnsubscribePage} />
-              <Route path="/privacy-policy" component={PrivacyPolicy} />
-              <Route path="/booking-policy" component={BookingPolicy} />
-              <Route path="/admin" component={Admin} />
-              <Route path="/sign-in/*?" component={SignInPage} />
-              <Route path="/sign-up/*?" component={SignUpPage} />
-              <Route component={NotFound} />
-            </Switch>
+            <MotionConfig reducedMotion="user">
+              <Suspense fallback={<RouteFallback />}>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/about" component={About} />
+                  <Route path="/services" component={Services} />
+                  <Route path="/gallery" component={Gallery} />
+                  <Route path="/faq" component={Faq} />
+                  <Route path="/contact" component={Contact} />
+                  <Route path="/book" component={Book} />
+                  <Route path="/booking/:token" component={ManageBooking} />
+                  <Route
+                    path="/newsletter/unsubscribe/:token"
+                    component={NewsletterUnsubscribePage}
+                  />
+                  <Route path="/privacy-policy" component={PrivacyPolicy} />
+                  <Route path="/booking-policy" component={BookingPolicy} />
+                  <Route path="/admin" component={Admin} />
+                  <Route path="/sign-in/*?" component={SignInPage} />
+                  <Route path="/sign-up/*?" component={SignUpPage} />
+                  <Route component={NotFound} />
+                </Switch>
+              </Suspense>
+            </MotionConfig>
           </RoutedErrorBoundary>
           <Toaster />
         </TooltipProvider>
