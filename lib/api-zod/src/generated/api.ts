@@ -58,6 +58,7 @@ export const GetStudioSettingsResponse = zod.object({
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
+  "defaultCurrency": zod.string(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -76,6 +77,8 @@ export const updateStudioSettingsBodyStudioNameMin = 1;
 
 export const updateStudioSettingsBodyFounderNameMin = 1;
 
+export const updateStudioSettingsBodyDefaultCurrencyMin = 1;
+
 
 
 export const UpdateStudioSettingsBody = zod.object({
@@ -91,6 +94,7 @@ export const UpdateStudioSettingsBody = zod.object({
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
+  "defaultCurrency": zod.string().min(updateStudioSettingsBodyDefaultCurrencyMin).optional(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -114,6 +118,7 @@ export const UpdateStudioSettingsResponse = zod.object({
   "address": zod.string().nullish(),
   "bookingPolicyNote": zod.string().nullish(),
   "privacyPolicyNote": zod.string().nullish(),
+  "defaultCurrency": zod.string(),
   "businessHours": zod.array(zod.object({
   "day": zod.string(),
   "openTime": zod.string().nullish(),
@@ -126,20 +131,140 @@ export const UpdateStudioSettingsResponse = zod.object({
 
 
 /**
+ * @summary List studio service categories
+ */
+export const ListServiceCategoriesQueryParams = zod.object({
+  "includeInactive": zod.coerce.boolean().optional()
+})
+
+export const ListServiceCategoriesResponseItem = zod.object({
+  "id": zod.int(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "sortOrder": zod.int(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListServiceCategoriesResponse = zod.array(ListServiceCategoriesResponseItem)
+
+
+/**
+ * @summary Create a service category (admin only)
+ */
+export const createServiceCategoryBodyNameMin = 1;
+
+export const createServiceCategoryBodyDescriptionMin = 1;
+
+
+
+export const CreateServiceCategoryBody = zod.object({
+  "slug": zod.string().optional(),
+  "name": zod.string().min(createServiceCategoryBodyNameMin),
+  "description": zod.string().min(createServiceCategoryBodyDescriptionMin),
+  "imageUrl": zod.string().nullish(),
+  "sortOrder": zod.int().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const CreateServiceCategoryResponse = zod.object({
+  "id": zod.int(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "sortOrder": zod.int(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Update a service category (admin only)
+ */
+export const UpdateServiceCategoryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateServiceCategoryBodyNameMin = 1;
+
+export const updateServiceCategoryBodyDescriptionMin = 1;
+
+
+
+export const UpdateServiceCategoryBody = zod.object({
+  "slug": zod.string().optional(),
+  "name": zod.string().min(updateServiceCategoryBodyNameMin).optional(),
+  "description": zod.string().min(updateServiceCategoryBodyDescriptionMin).optional(),
+  "imageUrl": zod.string().nullish(),
+  "sortOrder": zod.int().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const UpdateServiceCategoryResponse = zod.object({
+  "id": zod.int(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "sortOrder": zod.int(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a service category (admin only)
+ */
+export const DeleteServiceCategoryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteServiceCategoryResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+
+/**
  * @summary List studio services
  */
 export const ListServicesQueryParams = zod.object({
   "category": zod.coerce.string().optional(),
-  "includeInactive": zod.coerce.boolean().optional()
+  "categoryId": zod.coerce.number().int().optional(),
+  "includeInactive": zod.coerce.boolean().optional(),
+  "bookableOnly": zod.coerce.boolean().optional()
 })
+
+export const listServicesResponseAddonsItemNameMin = 1;
+
+
 
 export const ListServicesResponseItem = zod.object({
   "id": zod.int(),
+  "categoryId": zod.int().nullish(),
   "category": zod.string(),
   "name": zod.string(),
+  "shortDescription": zod.string(),
   "description": zod.string(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
   "priceLabel": zod.string().nullish(),
   "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(listServicesResponseAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "bookingMode": zod.string(),
+  "bookingAvailabilityNote": zod.string().nullish(),
+  "isBookable": zod.boolean(),
   "isFeatured": zod.boolean(),
   "isActive": zod.boolean(),
   "sortOrder": zod.int(),
@@ -155,28 +280,155 @@ export const createServiceBodyCategoryMin = 1;
 
 export const createServiceBodyNameMin = 1;
 
-export const createServiceBodyDescriptionMin = 1;
+export const createServiceBodyShortDescriptionMin = 1;
+
+export const createServiceBodyAddonsItemNameMin = 1;
 
 
 
 export const CreateServiceBody = zod.object({
+  "categoryId": zod.int().nullish(),
   "category": zod.string().min(createServiceBodyCategoryMin),
   "name": zod.string().min(createServiceBodyNameMin),
-  "description": zod.string().min(createServiceBodyDescriptionMin),
+  "shortDescription": zod.string().min(createServiceBodyShortDescriptionMin),
+  "description": zod.string().optional(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string().optional(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
   "priceLabel": zod.string().nullish(),
   "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(createServiceBodyAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})).optional(),
+  "bookingMode": zod.string().optional(),
+  "bookingAvailabilityNote": zod.string().nullish(),
   "isFeatured": zod.boolean().optional(),
   "isActive": zod.boolean().optional(),
   "sortOrder": zod.int().optional()
 })
 
+export const createServiceResponseAddonsItemNameMin = 1;
+
+
+
 export const CreateServiceResponse = zod.object({
   "id": zod.int(),
+  "categoryId": zod.int().nullish(),
   "category": zod.string(),
   "name": zod.string(),
+  "shortDescription": zod.string(),
   "description": zod.string(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
   "priceLabel": zod.string().nullish(),
   "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(createServiceResponseAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "bookingMode": zod.string(),
+  "bookingAvailabilityNote": zod.string().nullish(),
+  "isBookable": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Reorder services by display order (admin only)
+ */
+export const ReorderServicesBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "sortOrder": zod.int()
+}))
+})
+
+export const reorderServicesResponseAddonsItemNameMin = 1;
+
+
+
+export const ReorderServicesResponseItem = zod.object({
+  "id": zod.int(),
+  "categoryId": zod.int().nullish(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "shortDescription": zod.string(),
+  "description": zod.string(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "priceLabel": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(reorderServicesResponseAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "bookingMode": zod.string(),
+  "bookingAvailabilityNote": zod.string().nullish(),
+  "isBookable": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int(),
+  "createdAt": zod.string()
+})
+export const ReorderServicesResponse = zod.array(ReorderServicesResponseItem)
+
+
+/**
+ * @summary Get a single studio service by ID
+ */
+export const GetServiceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const getServiceResponseAddonsItemNameMin = 1;
+
+
+
+export const GetServiceResponse = zod.object({
+  "id": zod.int(),
+  "categoryId": zod.int().nullish(),
+  "category": zod.string(),
+  "name": zod.string(),
+  "shortDescription": zod.string(),
+  "description": zod.string(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "priceLabel": zod.string().nullish(),
+  "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(getServiceResponseAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "bookingMode": zod.string(),
+  "bookingAvailabilityNote": zod.string().nullish(),
+  "isBookable": zod.boolean(),
   "isFeatured": zod.boolean(),
   "isActive": zod.boolean(),
   "sortOrder": zod.int(),
@@ -195,28 +447,67 @@ export const updateServiceBodyCategoryMin = 1;
 
 export const updateServiceBodyNameMin = 1;
 
-export const updateServiceBodyDescriptionMin = 1;
+export const updateServiceBodyShortDescriptionMin = 1;
+
+export const updateServiceBodyAddonsItemNameMin = 1;
 
 
 
 export const UpdateServiceBody = zod.object({
+  "categoryId": zod.int().nullish(),
   "category": zod.string().min(updateServiceBodyCategoryMin).optional(),
   "name": zod.string().min(updateServiceBodyNameMin).optional(),
-  "description": zod.string().min(updateServiceBodyDescriptionMin).optional(),
+  "shortDescription": zod.string().min(updateServiceBodyShortDescriptionMin).optional(),
+  "description": zod.string().optional(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string().optional(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
   "priceLabel": zod.string().nullish(),
   "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(updateServiceBodyAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})).optional(),
+  "bookingMode": zod.string().optional(),
+  "bookingAvailabilityNote": zod.string().nullish(),
   "isFeatured": zod.boolean().optional(),
   "isActive": zod.boolean().optional(),
   "sortOrder": zod.int().optional()
 })
 
+export const updateServiceResponseAddonsItemNameMin = 1;
+
+
+
 export const UpdateServiceResponse = zod.object({
   "id": zod.int(),
+  "categoryId": zod.int().nullish(),
   "category": zod.string(),
   "name": zod.string(),
+  "shortDescription": zod.string(),
   "description": zod.string(),
+  "detailedDescription": zod.string().nullish(),
+  "featuredImageUrl": zod.string().nullish(),
+  "pricingType": zod.string(),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
   "priceLabel": zod.string().nullish(),
   "durationMinutes": zod.int().nullish(),
+  "preparationInstructions": zod.string().nullish(),
+  "aftercareInstructions": zod.string().nullish(),
+  "addons": zod.array(zod.object({
+  "name": zod.string().min(updateServiceResponseAddonsItemNameMin),
+  "priceAmount": zod.number().nullish(),
+  "durationMinutes": zod.int().nullish()
+})),
+  "bookingMode": zod.string(),
+  "bookingAvailabilityNote": zod.string().nullish(),
+  "isBookable": zod.boolean(),
   "isFeatured": zod.boolean(),
   "isActive": zod.boolean(),
   "sortOrder": zod.int(),

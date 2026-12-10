@@ -1,101 +1,254 @@
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Clock, RefreshCw } from "lucide-react";
-import { useListServices } from "@workspace/api-client-react";
+import { Mail, RefreshCw } from "lucide-react";
+import {
+  useGetStudioSettings,
+  useListServiceCategories,
+  useListServices,
+  type StudioService,
+} from "@workspace/api-client-react";
 import { SiteLayout, PageIntro, Reveal } from "@/components/site-layout";
-import { CATEGORIES, categoryImage, formatDuration } from "@/lib/site";
+import {
+  ServiceCard,
+  ServiceDetailModal,
+} from "@/components/service-catalogue";
+import { categoryImage, resolveImage } from "@/lib/site";
 
 export default function Services() {
   const search = useSearch();
-  const initial = new URLSearchParams(search).get("category") ?? "All";
-  const [active, setActive] = useState<string>(initial);
-  const { data: services, isLoading, isError, refetch } = useListServices();
+  const initialParam = new URLSearchParams(search).get("category") ?? "All";
+  const [activeCategory, setActiveCategory] = useState<string>(initialParam);
+  const [selectedService, setSelectedService] = useState<StudioService | null>(
+    null,
+  );
 
-  const grouped = useMemo(() => {
-    const list = (services ?? []).filter((s) => s.isActive);
-    const cats = active === "All" ? CATEGORIES.map((c) => c.name) : [active];
-    const extra = Array.from(new Set(list.map((s) => s.category))).filter((c) => !CATEGORIES.some((k) => k.name === c));
-    return [...cats, ...(active === "All" ? extra : [])]
-      .map((c) => ({ category: c, items: list.filter((s) => s.category === c).sort((a, b) => a.sortOrder - b.sortOrder) }))
-      .filter((g) => g.items.length > 0);
-  }, [services, active]);
+  const { data: settings } = useGetStudioSettings();
+  const {
+    data: categories,
+    isLoading: catsLoading,
+    isError: catsError,
+    refetch: refetchCats,
+  } = useListServiceCategories();
+  const {
+    data: services,
+    isLoading: servicesLoading,
+    isError: servicesError,
+    refetch: refetchServices,
+  } = useListServices();
+
+  const defaultCurrency = settings?.defaultCurrency || "TTD";
+  const isLoading = catsLoading || servicesLoading;
+  const isError = catsError || servicesError;
+
+  const activeCategories = useMemo(
+    () =>
+      (categories ?? [])
+        .filter((c) => c.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [categories],
+  );
+
+  const normalizedFilter = useMemo(() => {
+    if (activeCategory === "All") return "All";
+    const exact = activeCategories.find(
+      (c) =>
+        c.name.toLowerCase() === activeCategory.toLowerCase() ||
+        c.slug.toLowerCase() === activeCategory.toLowerCase(),
+    );
+    return exact ? exact.name : "All";
+  }, [activeCategory, activeCategories]);
+
+  const sections = useMemo(() => {
+    const activeServices = (services ?? []).filter((s) => s.isActive);
+    const visibleCategories =
+      normalizedFilter === "All"
+        ? activeCategories
+        : activeCategories.filter((c) => c.name === normalizedFilter);
+
+    return visibleCategories.map((cat) => ({
+      category: cat,
+      items: activeServices
+        .filter((s) => s.categoryId === cat.id || s.category === cat.name)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    }));
+  }, [activeCategories, services, normalizedFilter]);
 
   return (
     <SiteLayout>
-      <PageIntro eyebrow="The menu" title={<>Services, <em className="text-gold">unhurried.</em></>}>
-        Every service is performed one-on-one. Select any treatment to request it directly.
+      <PageIntro
+        eyebrow="The Service Catalogue"
+        title={
+          <>
+            Personalised beauty,{" "}
+            <em className="text-gold">thoughtfully curated.</em>
+          </>
+        }
+      >
+        Explore our studio categories below. Every appointment is performed
+        one-on-one with care, and our offerings continue to grow to meet your
+        needs.
       </PageIntro>
 
-      <div className="sticky top-20 z-30 border-y border-gold/15 bg-ivory/90 backdrop-blur">
-        <div className="no-scrollbar mx-auto flex max-w-7xl gap-2 overflow-x-auto px-6 py-4 md:px-10">
-          {["All", ...CATEGORIES.map((c) => c.name)].map((c) => (
-            <button key={c} type="button" className="chip" data-active={active === c} onClick={() => setActive(c)} data-testid={`button-filter-${c}`}>
-              {c}
+      {/* Mobile-first sticky category filter */}
+      <div className="sticky top-20 z-30 border-y border-gold/20 bg-ivory/95 backdrop-blur-md">
+        <div className="no-scrollbar mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 py-3.5 md:px-10">
+          <button
+            type="button"
+            className="chip shrink-0"
+            data-active={normalizedFilter === "All"}
+            onClick={() => setActiveCategory("All")}
+            data-testid="button-filter-All"
+          >
+            All Categories
+          </button>
+          {activeCategories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className="chip shrink-0"
+              data-active={normalizedFilter === cat.name}
+              onClick={() => setActiveCategory(cat.name)}
+              data-testid={`button-filter-${cat.slug}`}
+            >
+              {cat.name}
             </button>
           ))}
         </div>
       </div>
 
-      <section className="mx-auto max-w-7xl px-6 py-16 md:px-10">
+      <section className="mx-auto max-w-7xl px-6 py-14 md:px-10 md:py-20">
         {isLoading && (
-          <div className="space-y-4">
-            {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-linen" />)}
+          <div className="space-y-8">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-56 animate-pulse rounded-[2rem] bg-linen"
+              />
+            ))}
           </div>
         )}
+
         {isError && (
-          <div className="rounded-2xl border border-border bg-white p-10 text-center">
-            <p className="font-serif text-2xl text-espresso">The menu could not be loaded.</p>
-            <button type="button" onClick={() => refetch()} className="btn-ghost mt-6" data-testid="button-retry-services"><RefreshCw size={14} /> Try again</button>
+          <div className="rounded-[2rem] border border-border bg-white p-10 text-center">
+            <p className="font-serif text-2xl text-espresso">
+              We could not load the service catalogue right now.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                refetchCats();
+                refetchServices();
+              }}
+              className="btn-ghost mt-6"
+              data-testid="button-retry-services"
+            >
+              <RefreshCw size={14} /> Try again
+            </button>
           </div>
         )}
-        {!isLoading && !isError && grouped.length === 0 && (
-          <div className="rounded-[2rem] border border-gold/25 bg-white p-12 text-center">
-            <p className="eyebrow">Coming soon</p>
-            <p className="mt-4 font-serif text-3xl text-espresso">The service menu is being finalized.</p>
-            <p className="mx-auto mt-3 max-w-md text-espresso/65">You are welcome to send a booking request now and we will tailor the details with you.</p>
-            <Link href="/book" className="btn-primary mt-8" data-testid="link-empty-book">Request an appointment</Link>
-          </div>
-        )}
-        <AnimatePresence mode="wait">
-          <motion.div key={active} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="space-y-24">
-            {grouped.map((g) => (
-              <div key={g.category} className="grid gap-10 md:grid-cols-12">
-                <div className="md:col-span-4">
-                  <div className="md:sticky md:top-44">
-                    <img src={categoryImage(g.category)} alt={g.category} className="aspect-[4/3] w-full rounded-[1.5rem] object-cover md:aspect-[4/5]" />
-                    <h2 className="mt-6 text-3xl text-espresso md:text-4xl">{g.category}</h2>
-                    <p className="mt-2 text-espresso/60">{CATEGORIES.find((c) => c.name === g.category)?.blurb}</p>
-                  </div>
-                </div>
-                <div className="divide-y divide-gold/20 border-y border-gold/20 md:col-span-8">
-                  {g.items.map((s, i) => (
-                    <Reveal key={s.id} delay={i * 0.04}>
-                      <div className="group flex flex-col gap-4 py-8 sm:flex-row sm:items-start sm:justify-between" data-testid={`row-service-${s.id}`}>
-                        <div className="max-w-lg">
-                          <h3 className="text-2xl text-espresso">{s.name}</h3>
-                          <p className="mt-2 leading-relaxed text-espresso/65">{s.description}</p>
-                          {s.durationMinutes != null && (
-                            <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-taupe"><Clock size={13} /> {formatDuration(s.durationMinutes)}</p>
-                          )}
+
+        {!isLoading && !isError && (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={normalizedFilter}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="space-y-20 md:space-y-28"
+            >
+              {sections.map(({ category, items }, sectionIdx) => {
+                const heroImg = category.imageUrl
+                  ? resolveImage(category.imageUrl)
+                  : categoryImage(category.name);
+                const categoryEnquiryHref = `/contact?subject=${encodeURIComponent(`${category.name} Enquiry`)}`;
+
+                return (
+                  <div
+                    key={category.id}
+                    id={category.slug}
+                    className="scroll-mt-36"
+                    data-testid={`section-category-${category.slug}`}
+                  >
+                    {/* Category Landing Section */}
+                    <Reveal>
+                      <div className="grid items-center gap-8 overflow-hidden rounded-[2rem] border border-gold/25 bg-white p-5 sm:p-7 md:grid-cols-12 md:gap-10 md:p-8">
+                        <div className="overflow-hidden rounded-[1.5rem] md:col-span-5">
+                          <img
+                            src={heroImg}
+                            alt={category.name}
+                            className="aspect-[16/10] w-full object-cover md:aspect-[4/3]"
+                            loading="lazy"
+                          />
                         </div>
-                        <div className="flex shrink-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-end">
-                          <p className="font-serif text-xl text-espresso" data-testid={`text-price-${s.id}`}>
-                            {s.priceLabel ?? <span className="text-base italic text-espresso/50">Pricing upon inquiry</span>}
+                        <div className="md:col-span-7">
+                          <p className="eyebrow">
+                            0{sectionIdx + 1} &middot; Studio Category
                           </p>
-                          <Link href={`/book?service=${s.id}`} className="inline-flex items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-xs tracking-[0.14em] uppercase text-espresso transition-colors hover:bg-espresso hover:text-ivory" data-testid={`link-book-service-${s.id}`}>
-                            Book <ArrowRight size={12} />
-                          </Link>
+                          <h2 className="mt-3 font-serif text-3xl text-espresso sm:text-4xl">
+                            {category.name}
+                          </h2>
+                          <p className="mt-4 max-w-xl text-base leading-relaxed text-espresso/75">
+                            {category.description}
+                          </p>
+
+                          {items.length === 0 ? (
+                            <div className="mt-6 rounded-2xl border border-gold/20 bg-ivory/80 p-5">
+                              <p className="text-sm leading-relaxed text-espresso/75">
+                                Individual {category.name.toLowerCase()} listings
+                                and pricing are currently being finalized by
+                                Diana Singh. Send an enquiry and we will gladly
+                                share availability and tailored options with you.
+                              </p>
+                              <div className="mt-4 flex flex-wrap gap-3">
+                                <Link
+                                  href={categoryEnquiryHref}
+                                  className="btn-primary !py-2.5 text-xs"
+                                  data-testid={`link-enquire-category-${category.slug}`}
+                                >
+                                  <Mail size={14} /> Enquire Now
+                                </Link>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="mt-5 text-xs tracking-[0.16em] uppercase text-taupe">
+                              {items.length}{" "}
+                              {items.length === 1 ? "service" : "services"}{" "}
+                              available &middot; Currency: {defaultCurrency}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </Reveal>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+
+                    {/* Associated Services Grid */}
+                    {items.length > 0 && (
+                      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {items.map((service, i) => (
+                          <Reveal key={service.id} delay={i * 0.04}>
+                            <ServiceCard
+                              service={service}
+                              defaultCurrency={defaultCurrency}
+                              onSelect={setSelectedService}
+                            />
+                          </Reveal>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </section>
+
+      <ServiceDetailModal
+        service={selectedService}
+        defaultCurrency={defaultCurrency}
+        onClose={() => setSelectedService(null)}
+      />
     </SiteLayout>
   );
 }

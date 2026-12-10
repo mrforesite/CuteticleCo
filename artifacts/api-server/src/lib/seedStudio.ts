@@ -1,61 +1,51 @@
-import { db, studioServicesTable, studioSettingsTable } from "@workspace/db";
+import { db, serviceCategoriesTable, studioSettingsTable } from "@workspace/db";
 import { logger } from "./logger";
 
-const INITIAL_SERVICES = [
+const INITIAL_CATEGORIES = [
   {
-    category: "Nail Care",
-    name: "Signature Natural Nail Care",
+    slug: "nail-care-enhancements",
+    name: "Nail Care & Enhancements",
     description:
-      "Detailed cuticle refinement, nail shaping, gentle exfoliation, and nourishing conditioning designed for healthy, polished natural nails.",
-    priceLabel: null,
-    durationMinutes: null,
-    isFeatured: true,
-    isActive: true,
+      "Thoughtful natural nail care, gentle cuticle work, and bespoke enhancements crafted for lasting comfort and effortless everyday polish.",
+    imageUrl: "/images/gallery-inspiration-1.jpg",
     sortOrder: 1,
+    isActive: true,
   },
   {
-    category: "Nail Enhancements",
-    name: "Bespoke Nail Enhancements",
+    slug: "full-body-waxing",
+    name: "Full-Body Waxing",
     description:
-      "Tailored length, structure, and refined finishes crafted with precision for lasting wear and effortless everyday elegance.",
-    priceLabel: null,
-    durationMinutes: null,
-    isFeatured: true,
-    isActive: true,
+      "Hygienic, gentle waxing in a calm and private studio space, performed with care and attention to your comfort.",
+    imageUrl: "/images/waxing.jpg",
     sortOrder: 2,
+    isActive: true,
   },
   {
-    category: "Full-Body Waxing",
-    name: "Gentle Full-Body Waxing",
+    slug: "makeup",
+    name: "Makeup",
     description:
-      "Thoughtful, hygienic waxing performed with care and attention to comfort, leaving skin smooth, calm, and refreshed.",
-    priceLabel: null,
-    durationMinutes: null,
-    isFeatured: true,
-    isActive: true,
+      "Soft, luminous makeup artistry tailored to your features and occasion, helping you feel polished, confident, and unmistakably yourself.",
+    imageUrl: "/images/service-makeup-editorial.jpg",
     sortOrder: 3,
+    isActive: true,
   },
   {
-    category: "Makeup",
-    name: "Personalised Makeup Artistry",
+    slug: "lash-services",
+    name: "Lash Services",
     description:
-      "Soft, luminous makeup tailored to your features and occasion, enhancing your natural beauty with confidence and ease.",
-    priceLabel: null,
-    durationMinutes: null,
-    isFeatured: true,
-    isActive: true,
+      "Refined lash services tailored to enhance your eyes softly and simplify your morning routine.",
+    imageUrl: "/images/service-lashes.jpg",
     sortOrder: 4,
+    isActive: true,
   },
   {
-    category: "Lash & Brow",
-    name: "Lash & Brow Refinement",
+    slug: "brow-services",
+    name: "Brow Services",
     description:
-      "Balanced brow shaping and lash services designed to frame your eyes softly and simplify your daily routine.",
-    priceLabel: null,
-    durationMinutes: null,
-    isFeatured: true,
-    isActive: true,
+      "Balanced, personalised brow shaping and enhancement designed to frame your face naturally.",
+    imageUrl: "/images/service-brows.jpg",
     sortOrder: 5,
+    isActive: true,
   },
 ];
 
@@ -77,17 +67,23 @@ export async function ensureDefaultStudioData(): Promise<void> {
         instagramUrl: "https://www.instagram.com/thecuteticleco/",
         contactEmail: null,
         contactPhone: null,
+        whatsappNumber: null,
         address: null,
         bookingPolicyNote: null,
+        privacyPolicyNote: null,
+        defaultCurrency: "TTD",
         businessHours: [],
       });
-      logger.info("Seeded default studio_settings row (without fabricated contact details or hours)");
+      logger.info("Seeded default studio_settings row");
     }
 
-    const existingServices = await db.select().from(studioServicesTable).limit(1);
-    if (existingServices.length === 0) {
-      await db.insert(studioServicesTable).values(INITIAL_SERVICES);
-      logger.info("Seeded initial studio service categories (without fabricated pricing)");
+    const existingCategories = await db
+      .select()
+      .from(serviceCategoriesTable)
+      .limit(1);
+    if (existingCategories.length === 0) {
+      await db.insert(serviceCategoriesTable).values(INITIAL_CATEGORIES);
+      logger.info("Seeded 5 initial service categories (no unconfirmed individual services)");
     }
 
     seeded = true;

@@ -26,6 +26,7 @@ function formatStudioSettings(row: typeof studioSettingsTable.$inferSelect) {
     address: row.address ?? null,
     bookingPolicyNote: row.bookingPolicyNote ?? null,
     privacyPolicyNote: row.privacyPolicyNote ?? null,
+    defaultCurrency: row.defaultCurrency || "TTD",
     businessHours: Array.isArray(row.businessHours) ? row.businessHours : [],
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -86,6 +87,8 @@ router.patch(
         updatePayload.bookingPolicyNote = data.bookingPolicyNote;
       if (data.privacyPolicyNote !== undefined)
         updatePayload.privacyPolicyNote = data.privacyPolicyNote;
+      if (data.defaultCurrency !== undefined)
+        updatePayload.defaultCurrency = data.defaultCurrency.trim().toUpperCase() || "TTD";
       if (data.businessHours !== undefined) {
         updatePayload.businessHours = data.businessHours.map((h) => ({
           day: h.day,

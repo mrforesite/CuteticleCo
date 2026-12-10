@@ -60,7 +60,12 @@ router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) =
     );
     const hasBusinessHours =
       Array.isArray(settings?.businessHours) && settings.businessHours.length > 0;
-    const hasPricing = services.some((s) => Boolean(s.priceLabel));
+    const hasPricing = services.some(
+      (s) =>
+        s.pricingType !== "on_request" &&
+        s.priceAmount != null &&
+        s.priceAmount > 0,
+    );
     const hasReviews = publishedReviewsCount > 0;
 
     res.json(

@@ -4,17 +4,17 @@ import { Check, Circle, Plus, Pencil, Trash2, Upload, ImageOff, Star, Mail, Phon
 import {
   useGetAdminSummary, getGetAdminSummaryQueryKey,
   useGetStudioSettings, getGetStudioSettingsQueryKey, useUpdateStudioSettings,
-  useListServices, getListServicesQueryKey, useCreateService, useUpdateService, useDeleteService,
   useListGalleryItems, getListGalleryItemsQueryKey, useCreateGalleryItem, useUpdateGalleryItem, useDeleteGalleryItem,
   useListReviews, getListReviewsQueryKey, useCreateReview, useUpdateReview, useDeleteReview,
   useListBookings, getListBookingsQueryKey, useUpdateBooking, useDeleteBooking,
   useListInquiries, getListInquiriesQueryKey, useUpdateInquiry, useDeleteInquiry,
   useListInstagramPosts, getListInstagramPostsQueryKey, useCreateInstagramPost, useUpdateInstagramPost, useDeleteInstagramPost,
-  type StudioService, type GalleryItem, type ClientReview, type BusinessHourEntry, type BookingRequest, type InstagramPost,
+  type GalleryItem, type ClientReview, type BusinessHourEntry, type BookingRequest, type InstagramPost,
 } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Panel, ConfirmDelete, Empty, Skeletons, StatusPill, Toggle, useObjectUpload } from "@/components/admin-kit";
+import { AdminServicesCatalogue } from "@/components/admin-services";
 import { CATEGORIES, DAYS, logoUrl, resolveImage } from "@/lib/site";
 import { format } from "date-fns";
 
@@ -108,13 +108,13 @@ export function SettingsSection() {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const init = useRef(false);
-  const [f, setF] = useState({ studioName: "", founderName: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", whatsappNumber: "", address: "", bookingPolicyNote: "", privacyPolicyNote: "" });
+  const [f, setF] = useState({ studioName: "", founderName: "", tagline: "", aboutSummary: "", instagramUrl: "", contactEmail: "", contactPhone: "", whatsappNumber: "", address: "", bookingPolicyNote: "", privacyPolicyNote: "", defaultCurrency: "TTD" });
   const [hours, setHours] = useState<BusinessHourEntry[]>([]);
 
   useEffect(() => {
     if (!s || init.current) return;
     init.current = true;
-    setF({ studioName: s.studioName, founderName: s.founderName, tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", whatsappNumber: s.whatsappNumber ?? "", address: s.address ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "", privacyPolicyNote: s.privacyPolicyNote ?? "" });
+    setF({ studioName: s.studioName, founderName: s.founderName, tagline: s.tagline ?? "", aboutSummary: s.aboutSummary ?? "", instagramUrl: s.instagramUrl, contactEmail: s.contactEmail ?? "", contactPhone: s.contactPhone ?? "", whatsappNumber: s.whatsappNumber ?? "", address: s.address ?? "", bookingPolicyNote: s.bookingPolicyNote ?? "", privacyPolicyNote: s.privacyPolicyNote ?? "", defaultCurrency: s.defaultCurrency || "TTD" });
     setHours(DAYS.map((d) => s.businessHours.find((h) => h.day === d) ?? { day: d, openTime: null, closeTime: null, isClosed: false, note: null }));
   }, [s]);
 
@@ -136,6 +136,7 @@ export function SettingsSection() {
     save({
       studioName: f.studioName, founderName: f.founderName, instagramUrl: f.instagramUrl,
       tagline: n(f.tagline), aboutSummary: n(f.aboutSummary), contactEmail: n(f.contactEmail), contactPhone: n(f.contactPhone), whatsappNumber: n(f.whatsappNumber), address: n(f.address), bookingPolicyNote: n(f.bookingPolicyNote), privacyPolicyNote: n(f.privacyPolicyNote),
+      defaultCurrency: f.defaultCurrency.trim().toUpperCase() || "TTD",
       businessHours: hours.filter((h) => h.isClosed || h.openTime),
     });
   };
@@ -174,7 +175,7 @@ export function SettingsSection() {
             {inp("aboutSummary", "About summary", { area: true, full: true })}
             {inp("instagramUrl", "Instagram URL", { full: true })}
             {inp("contactEmail", "Contact email", { type: "email" })}{inp("contactPhone", "Contact phone")}
-            {inp("whatsappNumber", "Verified WhatsApp business number (enables floating WhatsApp button)", { full: true })}
+            {inp("defaultCurrency", "Default currency (e.g. TTD)")}{inp("whatsappNumber", "Verified WhatsApp business number")}
             {inp("address", "Address", { area: true, full: true })}
             {inp("bookingPolicyNote", "Booking policy note", { area: true, full: true })}
             {inp("privacyPolicyNote", "Privacy policy note", { area: true, full: true })}
@@ -203,83 +204,8 @@ export function SettingsSection() {
 }
 
 /* ---------------- SERVICES ---------------- */
-const blankService = { category: CATEGORIES[0].name as string, name: "", description: "", priceLabel: "", durationMinutes: "", isFeatured: false, isActive: true, sortOrder: "0" };
-
 export function ServicesSection() {
-  const { data, isLoading } = useListServices({ includeInactive: true });
-  const create = useCreateService();
-  const update = useUpdateService();
-  const del = useDeleteService();
-  const inv = useInvalidate();
-  const { toast } = useToast();
-  const [edit, setEdit] = useState<StudioService | "new" | null>(null);
-  const [f, setF] = useState(blankService);
-  const key = getListServicesQueryKey() as unknown as unknown[];
-
-  const open = (s: StudioService | "new") => {
-    setEdit(s);
-    setF(s === "new" ? blankService : { category: s.category, name: s.name, description: s.description, priceLabel: s.priceLabel ?? "", durationMinutes: s.durationMinutes?.toString() ?? "", isFeatured: s.isFeatured, isActive: s.isActive, sortOrder: String(s.sortOrder) });
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const data = { category: f.category, name: f.name, description: f.description, priceLabel: f.priceLabel.trim() || null, durationMinutes: f.durationMinutes ? Number(f.durationMinutes) : null, isFeatured: f.isFeatured, isActive: f.isActive, sortOrder: Number(f.sortOrder) || 0 };
-    const done = { onSuccess: () => { inv(key); setEdit(null); toast({ title: "Service saved" }); }, onError: () => toast({ title: "Could not save", variant: "destructive" }) };
-    if (edit === "new") create.mutate({ data }, done);
-    else if (edit) update.mutate({ id: edit.id, data }, done);
-  };
-  const patch = (s: StudioService, data: { isActive?: boolean; isFeatured?: boolean }) => update.mutate({ id: s.id, data }, { onSuccess: () => inv(key) });
-
-  return (
-    <Panel eyebrow="Menu" title="Services & pricing" action={<button type="button" className="btn-primary !py-2.5" onClick={() => open("new")} data-testid="button-add-service"><Plus size={14} /> Add service</button>}>
-      {isLoading ? <Skeletons /> : !data?.length ? <Empty title="No services yet" text="Add your first service to build the public menu." /> : (
-        <div className="space-y-8">
-          {CATEGORIES.map((c) => {
-            const list = data.filter((s) => s.category === c.name);
-            if (!list.length) return null;
-            return (
-              <div key={c.name}>
-                <p className="eyebrow mb-3">{c.name}</p>
-                <div className="divide-y divide-border rounded-2xl border border-border">
-                  {list.map((s) => (
-                    <div key={s.id} className={`flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between ${s.isActive ? "" : "opacity-55"}`} data-testid={`row-admin-service-${s.id}`}>
-                      <div className="min-w-0">
-                        <p className="font-serif text-lg text-espresso">{s.name}</p>
-                        <p className="text-sm text-espresso/55">{s.priceLabel ?? "Pricing upon inquiry"}{s.durationMinutes ? ` · ${s.durationMinutes} min` : ""}</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-4">
-                        <Toggle checked={s.isActive} onChange={(v) => patch(s, { isActive: v })} label="Active" testId={`toggle-active-${s.id}`} />
-                        <Toggle checked={s.isFeatured} onChange={(v) => patch(s, { isFeatured: v })} label="Featured" testId={`toggle-featured-${s.id}`} />
-                        <button type="button" className={iconBtn} onClick={() => open(s)} aria-label="Edit" data-testid={`button-edit-service-${s.id}`}><Pencil size={14} /></button>
-                        <ConfirmDelete label={s.name} onConfirm={() => del.mutate({ id: s.id }, { onSuccess: () => inv(key) })}>
-                          <button type="button" className={iconBtn} aria-label="Delete" data-testid={`button-delete-service-${s.id}`}><Trash2 size={14} /></button>
-                        </ConfirmDelete>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border-gold/30 bg-ivory sm:max-w-xl">
-          <DialogHeader><DialogTitle className="font-serif text-2xl font-normal">{edit === "new" ? "New service" : "Edit service"}</DialogTitle></DialogHeader>
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label className="field-label">Category</label>
-              <select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} data-testid="select-service-category">{CATEGORIES.map((c) => <option key={c.name}>{c.name}</option>)}</select></div>
-            <div className="sm:col-span-2"><label className="field-label">Name</label><input required className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="input-service-name" /></div>
-            <div className="sm:col-span-2"><label className="field-label">Description</label><textarea required rows={3} className="field resize-none" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="input-service-description" /></div>
-            <div><label className="field-label">Price label</label><input className="field" placeholder="Leave blank for inquiry" value={f.priceLabel} onChange={(e) => setF({ ...f, priceLabel: e.target.value })} data-testid="input-service-price" /></div>
-            <div><label className="field-label">Duration (min)</label><input type="number" min={0} className="field" value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: e.target.value })} data-testid="input-service-duration" /></div>
-            <div><label className="field-label">Sort order</label><input type="number" className="field" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} /></div>
-            <div className="flex items-end gap-5 pb-3"><Toggle checked={f.isActive} onChange={(v) => setF({ ...f, isActive: v })} label="Active" /><Toggle checked={f.isFeatured} onChange={(v) => setF({ ...f, isFeatured: v })} label="Featured" /></div>
-            <div className="sm:col-span-2 flex justify-end"><button type="submit" className="btn-primary" disabled={create.isPending || update.isPending} data-testid="button-save-service">Save service</button></div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </Panel>
-  );
+  return <AdminServicesCatalogue />;
 }
 
 /* ---------------- GALLERY ---------------- */

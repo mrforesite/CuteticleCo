@@ -5,16 +5,38 @@
  * The Cuteticle Co. Studio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ServiceAddon } from './serviceAddon';
 
 export interface StudioService {
   id: number;
+  /** @nullable */
+  categoryId?: number | null;
   category: string;
   name: string;
+  shortDescription: string;
   description: string;
+  /** @nullable */
+  detailedDescription?: string | null;
+  /** @nullable */
+  featuredImageUrl?: string | null;
+  pricingType: string;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  currency?: string | null;
   /** @nullable */
   priceLabel?: string | null;
   /** @nullable */
   durationMinutes?: number | null;
+  /** @nullable */
+  preparationInstructions?: string | null;
+  /** @nullable */
+  aftercareInstructions?: string | null;
+  addons: ServiceAddon[];
+  bookingMode: string;
+  /** @nullable */
+  bookingAvailabilityNote?: string | null;
+  isBookable: boolean;
   isFeatured: boolean;
   isActive: boolean;
   sortOrder: number;

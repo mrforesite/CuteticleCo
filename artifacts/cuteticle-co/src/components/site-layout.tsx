@@ -14,11 +14,11 @@ const NAV = [
 ];
 
 const FOOTER_SERVICE_CATEGORIES = [
-  { label: "Nail Care & Enhancements", href: "/services?category=Nail%20Care" },
+  { label: "Nail Care & Enhancements", href: "/services?category=Nail%20Care%20%26%20Enhancements" },
   { label: "Full-Body Waxing", href: "/services?category=Full-Body%20Waxing" },
   { label: "Makeup", href: "/services?category=Makeup" },
-  { label: "Lash Services", href: "/services?category=Lash%20%26%20Brow" },
-  { label: "Brow Services", href: "/services?category=Lash%20%26%20Brow" },
+  { label: "Lash Services", href: "/services?category=Lash%20Services" },
+  { label: "Brow Services", href: "/services?category=Brow%20Services" },
 ];
 
 export function Wordmark({

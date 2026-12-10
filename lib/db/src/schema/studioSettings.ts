@@ -24,6 +24,7 @@ export const studioSettingsTable = pgTable("studio_settings", {
   address: text("address"),
   bookingPolicyNote: text("booking_policy_note"),
   privacyPolicyNote: text("privacy_policy_note"),
+  defaultCurrency: text("default_currency").notNull().default("TTD"),
   businessHours: jsonb("business_hours")
     .$type<BusinessHourRow[]>()
     .notNull()

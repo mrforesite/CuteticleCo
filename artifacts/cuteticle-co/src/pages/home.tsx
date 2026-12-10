@@ -26,7 +26,7 @@ const SERVICE_CARDS = [
     description:
       "Patient cuticle care, natural nail treatments, and bespoke enhancements crafted for lasting, effortless polish.",
     image: "gallery-inspiration-1.jpg",
-    href: "/services?category=Nail%20Care",
+    href: "/services?category=Nail%20Care%20%26%20Enhancements",
   },
   {
     title: "Full-Body Waxing",
@@ -47,14 +47,14 @@ const SERVICE_CARDS = [
     description:
       "Thoughtfully tailored lash services designed to softly lift, define, and brighten your eyes.",
     image: "service-lashes.jpg",
-    href: "/services?category=Lash%20%26%20Brow",
+    href: "/services?category=Lash%20Services",
   },
   {
     title: "Brow Services",
     description:
       "Refined brow shaping and enhancement to frame your face cleanly and simplify your daily routine.",
     image: "service-brows.jpg",
-    href: "/services?category=Lash%20%26%20Brow",
+    href: "/services?category=Brow%20Services",
   },
 ] as const;
 

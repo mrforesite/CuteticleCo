@@ -8,5 +8,7 @@
 
 export type ListServicesParams = {
   category?: string;
+  categoryId?: number;
   includeInactive?: boolean;
+  bookableOnly?: boolean;
 };

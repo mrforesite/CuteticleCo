@@ -125,6 +125,104 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /service-categories:
+    get:
+      operationId: listServiceCategories
+      tags: [services]
+      summary: List studio service categories
+      parameters:
+        - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of service categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceCategory"
+    post:
+      operationId: createServiceCategory
+      tags: [services]
+      summary: Create a service category (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCategoryInput"
+      responses:
+        "201":
+          description: Created service category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceCategory"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /service-categories/{id}:
+    patch:
+      operationId: updateServiceCategory
+      tags: [services]
+      summary: Update a service category (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCategoryUpdate"
+      responses:
+        "200":
+          description: Updated service category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceCategory"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteServiceCategory
+      tags: [services]
+      summary: Delete a service category (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /services:
     get:
       operationId: listServices
@@ -136,7 +234,17 @@ paths:
           required: false
           schema:
             type: string
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
         - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: bookableOnly
           in: query
           required: false
           schema:
@@ -180,7 +288,51 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /services/reorder:
+    post:
+      operationId: reorderServices
+      tags: [services]
+      summary: Reorder services by display order (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceReorderInput"
+      responses:
+        "200":
+          description: Updated services order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudioService"
+
   /services/{id}:
+    get:
+      operationId: getService
+      tags: [services]
+      summary: Get a single studio service by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Studio service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudioService"
+        "404":
+          description: Service not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
     patch:
       operationId: updateService
       tags: [services]
@@ -896,7 +1048,7 @@ components:
 
     StudioSettings:
       type: object
-      required: [id, studioName, founderName, instagramUrl, businessHours, updatedAt]
+      required: [id, studioName, founderName, instagramUrl, defaultCurrency, businessHours, updatedAt]
       properties:
         id:
           type: integer
@@ -924,6 +1076,8 @@ components:
           type: ["string", "null"]
         privacyPolicyNote:
           type: ["string", "null"]
+        defaultCurrency:
+          type: string
         businessHours:
           type: array
           items:
@@ -960,27 +1114,159 @@ components:
           type: ["string", "null"]
         privacyPolicyNote:
           type: ["string", "null"]
+        defaultCurrency:
+          type: string
+          minLength: 1
         businessHours:
           type: array
           items:
             $ref: "#/components/schemas/BusinessHourEntry"
 
-    StudioService:
+    ServiceCategory:
       type: object
-      required: [id, category, name, description, isFeatured, isActive, sortOrder, createdAt]
+      required: [id, slug, name, description, sortOrder, isActive, createdAt]
       properties:
         id:
           type: integer
-        category:
+        slug:
           type: string
         name:
           type: string
         description:
           type: string
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    ServiceCategoryInput:
+      type: object
+      required: [name, description]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    ServiceCategoryUpdate:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    ServiceAddon:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        priceAmount:
+          type: ["number", "null"]
+        durationMinutes:
+          type: ["integer", "null"]
+
+    ServiceReorderItem:
+      type: object
+      required: [id, sortOrder]
+      properties:
+        id:
+          type: integer
+        sortOrder:
+          type: integer
+
+    ServiceReorderInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceReorderItem"
+
+    StudioService:
+      type: object
+      required:
+        - id
+        - category
+        - name
+        - shortDescription
+        - description
+        - pricingType
+        - addons
+        - bookingMode
+        - isBookable
+        - isFeatured
+        - isActive
+        - sortOrder
+        - createdAt
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: ["integer", "null"]
+        category:
+          type: string
+        name:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        detailedDescription:
+          type: ["string", "null"]
+        featuredImageUrl:
+          type: ["string", "null"]
+        pricingType:
+          type: string
+        priceAmount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
         priceLabel:
           type: ["string", "null"]
         durationMinutes:
           type: ["integer", "null"]
+        preparationInstructions:
+          type: ["string", "null"]
+        aftercareInstructions:
+          type: ["string", "null"]
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAddon"
+        bookingMode:
+          type: string
+        bookingAvailabilityNote:
+          type: ["string", "null"]
+        isBookable:
+          type: boolean
         isFeatured:
           type: boolean
         isActive:
@@ -992,21 +1278,47 @@ components:
 
     ServiceInput:
       type: object
-      required: [category, name, description]
+      required: [category, name, shortDescription]
       properties:
+        categoryId:
+          type: ["integer", "null"]
         category:
           type: string
           minLength: 1
         name:
           type: string
           minLength: 1
-        description:
+        shortDescription:
           type: string
           minLength: 1
+        description:
+          type: string
+        detailedDescription:
+          type: ["string", "null"]
+        featuredImageUrl:
+          type: ["string", "null"]
+        pricingType:
+          type: string
+        priceAmount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
         priceLabel:
           type: ["string", "null"]
         durationMinutes:
           type: ["integer", "null"]
+        preparationInstructions:
+          type: ["string", "null"]
+        aftercareInstructions:
+          type: ["string", "null"]
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAddon"
+        bookingMode:
+          type: string
+        bookingAvailabilityNote:
+          type: ["string", "null"]
         isFeatured:
           type: boolean
         isActive:
@@ -1017,19 +1329,45 @@ components:
     ServiceUpdate:
       type: object
       properties:
+        categoryId:
+          type: ["integer", "null"]
         category:
           type: string
           minLength: 1
         name:
           type: string
           minLength: 1
-        description:
+        shortDescription:
           type: string
           minLength: 1
+        description:
+          type: string
+        detailedDescription:
+          type: ["string", "null"]
+        featuredImageUrl:
+          type: ["string", "null"]
+        pricingType:
+          type: string
+        priceAmount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
         priceLabel:
           type: ["string", "null"]
         durationMinutes:
           type: ["integer", "null"]
+        preparationInstructions:
+          type: ["string", "null"]
+        aftercareInstructions:
+          type: ["string", "null"]
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAddon"
+        bookingMode:
+          type: string
+        bookingAvailabilityNote:
+          type: ["string", "null"]
         isFeatured:
           type: boolean
         isActive:

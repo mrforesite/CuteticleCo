@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { Check, Instagram, Mail, MapPin, Phone, Clock } from "lucide-react";
 import { useCreateInquiry, useGetStudioSettings } from "@workspace/api-client-react";
@@ -8,10 +9,18 @@ import { INSTAGRAM_URL } from "@/lib/site";
 const empty = { name: "", email: "", phone: "", subject: "", message: "" };
 
 export default function Contact() {
+  const search = useSearch();
+  const initialSubject = new URLSearchParams(search).get("subject") ?? "";
   const { data: s } = useGetStudioSettings();
   const create = useCreateInquiry();
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState({ ...empty, subject: initialSubject });
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (initialSubject) {
+      setForm((prev) => ({ ...prev, subject: prev.subject || initialSubject }));
+    }
+  }, [initialSubject]);
   const set = (k: keyof typeof empty) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const hours = (s?.businessHours ?? []).filter((h) => h.isClosed || h.openTime);
   const ig = s?.instagramUrl || INSTAGRAM_URL;

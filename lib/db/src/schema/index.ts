@@ -1,5 +1,6 @@
 export * from "./adminUsers";
 export * from "./studioSettings";
+export * from "./serviceCategories";
 export * from "./studioServices";
 export * from "./galleryItems";
 export * from "./clientReviews";

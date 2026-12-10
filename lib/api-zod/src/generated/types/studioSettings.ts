@@ -30,6 +30,7 @@ export interface StudioSettings {
   bookingPolicyNote?: string | null;
   /** @nullable */
   privacyPolicyNote?: string | null;
+  defaultCurrency: string;
   businessHours: BusinessHourEntry[];
   updatedAt: string;
 }

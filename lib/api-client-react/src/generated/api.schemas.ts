@@ -62,6 +62,7 @@ export interface StudioSettings {
   bookingPolicyNote?: string | null;
   /** @nullable */
   privacyPolicyNote?: string | null;
+  defaultCurrency: string;
   businessHours: BusinessHourEntry[];
   updatedAt: string;
 }
@@ -90,18 +91,95 @@ export interface StudioSettingsUpdate {
   bookingPolicyNote?: string | null;
   /** @nullable */
   privacyPolicyNote?: string | null;
+  /** @minLength 1 */
+  defaultCurrency?: string;
   businessHours?: BusinessHourEntry[];
+}
+
+export interface ServiceCategory {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ServiceCategoryInput {
+  slug?: string;
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  description: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface ServiceCategoryUpdate {
+  slug?: string;
+  /** @minLength 1 */
+  name?: string;
+  /** @minLength 1 */
+  description?: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface ServiceAddon {
+  /** @minLength 1 */
+  name: string;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+}
+
+export interface ServiceReorderItem {
+  id: number;
+  sortOrder: number;
+}
+
+export interface ServiceReorderInput {
+  items: ServiceReorderItem[];
 }
 
 export interface StudioService {
   id: number;
+  /** @nullable */
+  categoryId?: number | null;
   category: string;
   name: string;
+  shortDescription: string;
   description: string;
+  /** @nullable */
+  detailedDescription?: string | null;
+  /** @nullable */
+  featuredImageUrl?: string | null;
+  pricingType: string;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  currency?: string | null;
   /** @nullable */
   priceLabel?: string | null;
   /** @nullable */
   durationMinutes?: number | null;
+  /** @nullable */
+  preparationInstructions?: string | null;
+  /** @nullable */
+  aftercareInstructions?: string | null;
+  addons: ServiceAddon[];
+  bookingMode: string;
+  /** @nullable */
+  bookingAvailabilityNote?: string | null;
+  isBookable: boolean;
   isFeatured: boolean;
   isActive: boolean;
   sortOrder: number;
@@ -109,32 +187,72 @@ export interface StudioService {
 }
 
 export interface ServiceInput {
+  /** @nullable */
+  categoryId?: number | null;
   /** @minLength 1 */
   category: string;
   /** @minLength 1 */
   name: string;
   /** @minLength 1 */
-  description: string;
+  shortDescription: string;
+  description?: string;
+  /** @nullable */
+  detailedDescription?: string | null;
+  /** @nullable */
+  featuredImageUrl?: string | null;
+  pricingType?: string;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  currency?: string | null;
   /** @nullable */
   priceLabel?: string | null;
   /** @nullable */
   durationMinutes?: number | null;
+  /** @nullable */
+  preparationInstructions?: string | null;
+  /** @nullable */
+  aftercareInstructions?: string | null;
+  addons?: ServiceAddon[];
+  bookingMode?: string;
+  /** @nullable */
+  bookingAvailabilityNote?: string | null;
   isFeatured?: boolean;
   isActive?: boolean;
   sortOrder?: number;
 }
 
 export interface ServiceUpdate {
+  /** @nullable */
+  categoryId?: number | null;
   /** @minLength 1 */
   category?: string;
   /** @minLength 1 */
   name?: string;
   /** @minLength 1 */
+  shortDescription?: string;
   description?: string;
+  /** @nullable */
+  detailedDescription?: string | null;
+  /** @nullable */
+  featuredImageUrl?: string | null;
+  pricingType?: string;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  currency?: string | null;
   /** @nullable */
   priceLabel?: string | null;
   /** @nullable */
   durationMinutes?: number | null;
+  /** @nullable */
+  preparationInstructions?: string | null;
+  /** @nullable */
+  aftercareInstructions?: string | null;
+  addons?: ServiceAddon[];
+  bookingMode?: string;
+  /** @nullable */
+  bookingAvailabilityNote?: string | null;
   isFeatured?: boolean;
   isActive?: boolean;
   sortOrder?: number;
@@ -367,9 +485,15 @@ export interface InstagramPostUpdate {
   sortOrder?: number;
 }
 
+export type ListServiceCategoriesParams = {
+  includeInactive?: boolean;
+};
+
 export type ListServicesParams = {
   category?: string;
+  categoryId?: number;
   includeInactive?: boolean;
+  bookableOnly?: boolean;
 };
 
 export type ListGalleryItemsParams = {

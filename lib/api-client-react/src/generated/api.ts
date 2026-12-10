@@ -48,10 +48,15 @@ import type {
   ListInquiriesParams,
   ListInstagramPostsParams,
   ListReviewsParams,
+  ListServiceCategoriesParams,
   ListServicesParams,
   ReviewInput,
   ReviewUpdate,
+  ServiceCategory,
+  ServiceCategoryInput,
+  ServiceCategoryUpdate,
   ServiceInput,
+  ServiceReorderInput,
   ServiceUpdate,
   StudioService,
   StudioSettings,
@@ -567,6 +572,331 @@ export const useUpdateStudioSettings = <TError = ErrorType<ErrorEnvelope>,
       return useMutation(getUpdateStudioSettingsMutationOptions(options), queryClient);
     }
 
+export const getListServiceCategoriesUrl = (params?: ListServiceCategoriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/service-categories?${stringifiedParams}` : `/api/service-categories`
+}
+
+/**
+ * @summary List studio service categories
+ */
+export const listServiceCategories = async (params?: ListServiceCategoriesParams, options?: Parameters<typeof customFetch>[1]): Promise<ServiceCategory[]> => {
+
+  return customFetch<ServiceCategory[]>(getListServiceCategoriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListServiceCategoriesQueryKey = (params?: ListServiceCategoriesParams,) => {
+    return [
+    `/api/service-categories`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListServiceCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listServiceCategories>>, TError = ErrorType<unknown>>(params?: ListServiceCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListServiceCategoriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listServiceCategories>>> = ({ signal }) => listServiceCategories(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListServiceCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listServiceCategories>>>
+export type ListServiceCategoriesQueryError = ErrorType<unknown>
+
+
+/** @summary List studio service categories */
+export function useListServiceCategories<TData = Awaited<ReturnType<typeof listServiceCategories>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListServiceCategoriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listServiceCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listServiceCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List studio service categories */
+export function useListServiceCategories<TData = Awaited<ReturnType<typeof listServiceCategories>>, TError = ErrorType<unknown>>(
+ params?: ListServiceCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listServiceCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listServiceCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List studio service categories */
+export function useListServiceCategories<TData = Awaited<ReturnType<typeof listServiceCategories>>, TError = ErrorType<unknown>>(
+ params?: ListServiceCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List studio service categories */
+export function useListServiceCategories<TData = Awaited<ReturnType<typeof listServiceCategories>>, TError = ErrorType<unknown>>(
+ params?: ListServiceCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListServiceCategoriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateServiceCategoryUrl = () => {
+
+
+
+
+  return `/api/service-categories`
+}
+
+/**
+ * @summary Create a service category (admin only)
+ */
+export const createServiceCategory = async (serviceCategoryInput: ServiceCategoryInput, options?: Parameters<typeof customFetch>[1]): Promise<ServiceCategory> => {
+
+  return customFetch<ServiceCategory>(getCreateServiceCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(serviceCategoryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateServiceCategoryMutationKey = () => ['createServiceCategory'] as const;
+
+export const getCreateServiceCategoryMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createServiceCategory>>, TError,CreateServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createServiceCategory>>, TError,CreateServiceCategoryMutationVariables, TContext> => {
+
+const mutationKey = getCreateServiceCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createServiceCategory>>, CreateServiceCategoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createServiceCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateServiceCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createServiceCategory>>>
+    export type CreateServiceCategoryMutationBody = BodyType<ServiceCategoryInput>
+    export type CreateServiceCategoryMutationError = ErrorType<ErrorEnvelope>
+    export type CreateServiceCategoryMutationVariables = {data: BodyType<ServiceCategoryInput>}
+
+    /** @summary Create a service category (admin only) */
+export const useCreateServiceCategory = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createServiceCategory>>, TError,CreateServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createServiceCategory>>,
+        TError,
+        CreateServiceCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateServiceCategoryMutationOptions(options), queryClient);
+    }
+
+export const getUpdateServiceCategoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/service-categories/${id}`
+}
+
+/**
+ * @summary Update a service category (admin only)
+ */
+export const updateServiceCategory = async (id: number,
+    serviceCategoryUpdate: ServiceCategoryUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ServiceCategory> => {
+
+  return customFetch<ServiceCategory>(getUpdateServiceCategoryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(serviceCategoryUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateServiceCategoryMutationKey = () => ['updateServiceCategory'] as const;
+
+export const getUpdateServiceCategoryMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateServiceCategory>>, TError,UpdateServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateServiceCategory>>, TError,UpdateServiceCategoryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateServiceCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateServiceCategory>>, UpdateServiceCategoryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateServiceCategory(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateServiceCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateServiceCategory>>>
+    export type UpdateServiceCategoryMutationBody = BodyType<ServiceCategoryUpdate>
+    export type UpdateServiceCategoryMutationError = ErrorType<ErrorEnvelope>
+    export type UpdateServiceCategoryMutationVariables = {id: number;data: BodyType<ServiceCategoryUpdate>}
+
+    /** @summary Update a service category (admin only) */
+export const useUpdateServiceCategory = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateServiceCategory>>, TError,UpdateServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateServiceCategory>>,
+        TError,
+        UpdateServiceCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateServiceCategoryMutationOptions(options), queryClient);
+    }
+
+export const getDeleteServiceCategoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/service-categories/${id}`
+}
+
+/**
+ * @summary Delete a service category (admin only)
+ */
+export const deleteServiceCategory = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteConfirmation> => {
+
+  return customFetch<DeleteConfirmation>(getDeleteServiceCategoryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteServiceCategoryMutationKey = () => ['deleteServiceCategory'] as const;
+
+export const getDeleteServiceCategoryMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteServiceCategory>>, TError,DeleteServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteServiceCategory>>, TError,DeleteServiceCategoryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteServiceCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteServiceCategory>>, DeleteServiceCategoryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteServiceCategory(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteServiceCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteServiceCategory>>>
+
+    export type DeleteServiceCategoryMutationError = ErrorType<ErrorEnvelope>
+    export type DeleteServiceCategoryMutationVariables = {id: number}
+
+    /** @summary Delete a service category (admin only) */
+export const useDeleteServiceCategory = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteServiceCategory>>, TError,DeleteServiceCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteServiceCategory>>,
+        TError,
+        DeleteServiceCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteServiceCategoryMutationOptions(options), queryClient);
+    }
+
 export const getListServicesUrl = (params?: ListServicesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -746,6 +1076,179 @@ export const useCreateService = <TError = ErrorType<ErrorEnvelope>,
       > => {
       return useMutation(getCreateServiceMutationOptions(options), queryClient);
     }
+
+export const getReorderServicesUrl = () => {
+
+
+
+
+  return `/api/services/reorder`
+}
+
+/**
+ * @summary Reorder services by display order (admin only)
+ */
+export const reorderServices = async (serviceReorderInput: ServiceReorderInput, options?: Parameters<typeof customFetch>[1]): Promise<StudioService[]> => {
+
+  return customFetch<StudioService[]>(getReorderServicesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(serviceReorderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderServicesMutationKey = () => ['reorderServices'] as const;
+
+export const getReorderServicesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderServices>>, TError,ReorderServicesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderServices>>, TError,ReorderServicesMutationVariables, TContext> => {
+
+const mutationKey = getReorderServicesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderServices>>, ReorderServicesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderServices(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderServicesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderServices>>>
+    export type ReorderServicesMutationBody = BodyType<ServiceReorderInput>
+    export type ReorderServicesMutationError = ErrorType<unknown>
+    export type ReorderServicesMutationVariables = {data: BodyType<ServiceReorderInput>}
+
+    /** @summary Reorder services by display order (admin only) */
+export const useReorderServices = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderServices>>, TError,ReorderServicesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderServices>>,
+        TError,
+        ReorderServicesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderServicesMutationOptions(options), queryClient);
+    }
+
+export const getGetServiceUrl = (id: number,) => {
+
+
+
+
+  return `/api/services/${id}`
+}
+
+/**
+ * @summary Get a single studio service by ID
+ */
+export const getService = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<StudioService> => {
+
+  return customFetch<StudioService>(getGetServiceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetServiceQueryKey = (id: number,) => {
+    return [
+    `/api/services/${id}`
+    ] as const;
+    }
+
+
+export const getGetServiceQueryOptions = <TData = Awaited<ReturnType<typeof getService>>, TError = ErrorType<ErrorEnvelope>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetServiceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getService>>> = ({ signal }) => getService(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetServiceQueryResult = NonNullable<Awaited<ReturnType<typeof getService>>>
+export type GetServiceQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary Get a single studio service by ID */
+export function useGetService<TData = Awaited<ReturnType<typeof getService>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getService>>,
+          TError,
+          Awaited<ReturnType<typeof getService>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a single studio service by ID */
+export function useGetService<TData = Awaited<ReturnType<typeof getService>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getService>>,
+          TError,
+          Awaited<ReturnType<typeof getService>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a single studio service by ID */
+export function useGetService<TData = Awaited<ReturnType<typeof getService>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a single studio service by ID */
+export function useGetService<TData = Awaited<ReturnType<typeof getService>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getService>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetServiceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateServiceUrl = (id: number,) => {
 
