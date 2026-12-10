@@ -1394,6 +1394,264 @@ paths:
                 items:
                   $ref: "#/components/schemas/AuditLogEntry"
 
+  /admin/notifications/status:
+    get:
+      operationId: getNotificationProviderStatus
+      tags: [notifications]
+      summary: Get email provider configuration and delivery health (admin only)
+      responses:
+        "200":
+          description: Email provider status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationProviderStatus"
+
+  /admin/notifications/templates:
+    get:
+      operationId: listNotificationTemplates
+      tags: [notifications]
+      summary: List customizable email notification templates (admin only)
+      responses:
+        "200":
+          description: Notification templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationTemplate"
+
+  /admin/notifications/templates/{key}:
+    patch:
+      operationId: updateNotificationTemplate
+      tags: [notifications]
+      summary: Update a notification template or enable/disable it (admin only)
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationTemplateUpdate"
+      responses:
+        "200":
+          description: Updated template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationTemplate"
+
+  /admin/notifications/jobs:
+    get:
+      operationId: listNotificationJobs
+      tags: [notifications]
+      summary: List scheduled, sent, and failed notification jobs (admin only)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notification jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationJob"
+
+  /admin/notifications/jobs/{id}/retry:
+    post:
+      operationId: retryNotificationJob
+      tags: [notifications]
+      summary: Retry a failed notification job (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Retried job result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationJob"
+
+  /admin/notifications/process-due:
+    post:
+      operationId: processDueNotifications
+      tags: [notifications]
+      summary: Process any scheduled notifications currently due (admin only)
+      responses:
+        "200":
+          description: Processing summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessDueResponse"
+
+  /promotions:
+    get:
+      operationId: listPromotions
+      tags: [promotions]
+      summary: List active published promotions (or all promotions when admin passes includeUnpublished=true)
+      parameters:
+        - name: includeUnpublished
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Promotions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Promotion"
+    post:
+      operationId: createPromotion
+      tags: [promotions]
+      summary: Create a promotional announcement (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionInput"
+      responses:
+        "201":
+          description: Created promotion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+
+  /promotions/{id}:
+    patch:
+      operationId: updatePromotion
+      tags: [promotions]
+      summary: Update a promotional announcement (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionUpdate"
+      responses:
+        "200":
+          description: Updated promotion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+    delete:
+      operationId: deletePromotion
+      tags: [promotions]
+      summary: Delete a promotional announcement (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+
+  /newsletter/subscribe:
+    post:
+      operationId: subscribeNewsletter
+      tags: [newsletter]
+      summary: Subscribe to optional studio newsletter with explicit marketing consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewsletterSubscribeInput"
+      responses:
+        "201":
+          description: Subscribed confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsletterSubscribeResponse"
+
+  /newsletter/unsubscribe/{token}:
+    post:
+      operationId: unsubscribeNewsletter
+      tags: [newsletter]
+      summary: Unsubscribe from the studio newsletter using a private token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unsubscribed confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsletterUnsubscribeResponse"
+
+  /admin/newsletter/subscribers:
+    get:
+      operationId: listNewsletterSubscribers
+      tags: [newsletter]
+      summary: List newsletter subscribers (admin only)
+      responses:
+        "200":
+          description: Subscribers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsletterSubscriber"
+
+  /admin/newsletter/subscribers/{id}:
+    delete:
+      operationId: deleteNewsletterSubscriber
+      tags: [newsletter]
+      summary: Remove a newsletter subscriber (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+
   /admin/summary:
     get:
       operationId: getAdminSummary
@@ -1660,6 +1918,16 @@ components:
           type: boolean
         emailRemindersEnabled:
           type: boolean
+        reminderHoursBefore:
+          type: integer
+        thankYouHoursAfter:
+          type: integer
+        adminNotificationEmail:
+          type: ["string", "null"]
+        newsletterEnabled:
+          type: boolean
+        whatsappDefaultMessage:
+          type: ["string", "null"]
         depositRequired:
           type: boolean
         depositPercentage:
@@ -1756,6 +2024,16 @@ components:
           type: boolean
         emailRemindersEnabled:
           type: boolean
+        reminderHoursBefore:
+          type: integer
+        thankYouHoursAfter:
+          type: integer
+        adminNotificationEmail:
+          type: ["string", "null"]
+        newsletterEnabled:
+          type: boolean
+        whatsappDefaultMessage:
+          type: ["string", "null"]
         depositRequired:
           type: boolean
         depositPercentage:
@@ -2943,3 +3221,232 @@ components:
           type: boolean
         sortOrder:
           type: integer
+
+    NotificationProviderStatus:
+      type: object
+      required: [provider, configured, fromEmailConfigured, failedCount, scheduledCount, sentCount]
+      properties:
+        provider:
+          type: string
+        configured:
+          type: boolean
+        fromEmailConfigured:
+          type: boolean
+        adminEmailConfigured:
+          type: boolean
+        failedCount:
+          type: integer
+        scheduledCount:
+          type: integer
+        sentCount:
+          type: integer
+
+    NotificationTemplate:
+      type: object
+      required: [id, key, audience, label, description, enabled, subject, body, updatedAt]
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        audience:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        subject:
+          type: string
+        body:
+          type: string
+        updatedAt:
+          type: string
+
+    NotificationTemplateUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        subject:
+          type: string
+          minLength: 1
+        body:
+          type: string
+          minLength: 1
+
+    NotificationJob:
+      type: object
+      required: [id, idempotencyKey, templateKey, audience, recipientEmail, subject, status, scheduledFor, attempts, createdAt]
+      properties:
+        id:
+          type: integer
+        idempotencyKey:
+          type: string
+        bookingId:
+          type: ["integer", "null"]
+        templateKey:
+          type: string
+        audience:
+          type: string
+        recipientEmail:
+          type: string
+        recipientName:
+          type: ["string", "null"]
+        subject:
+          type: string
+        status:
+          type: string
+        scheduledFor:
+          type: string
+        attempts:
+          type: integer
+        lastError:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ProcessDueResponse:
+      type: object
+      required: [processed, sent, failed]
+      properties:
+        processed:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+
+    Promotion:
+      type: object
+      required: [id, title, category, description, showAsBanner, isPublished, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        ctaLabel:
+          type: ["string", "null"]
+        ctaLink:
+          type: ["string", "null"]
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        showAsBanner:
+          type: boolean
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+
+    PromotionInput:
+      type: object
+      required: [title, category, description]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        ctaLabel:
+          type: ["string", "null"]
+        ctaLink:
+          type: ["string", "null"]
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        showAsBanner:
+          type: boolean
+        isPublished:
+          type: boolean
+
+    PromotionUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        ctaLabel:
+          type: ["string", "null"]
+        ctaLink:
+          type: ["string", "null"]
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        showAsBanner:
+          type: boolean
+        isPublished:
+          type: boolean
+
+    NewsletterSubscribeInput:
+      type: object
+      required: [email, marketingConsent]
+      properties:
+        email:
+          type: string
+          format: email
+        firstName:
+          type: ["string", "null"]
+        marketingConsent:
+          type: boolean
+
+    NewsletterSubscribeResponse:
+      type: object
+      required: [subscribed, message]
+      properties:
+        subscribed:
+          type: boolean
+        message:
+          type: string
+
+    NewsletterUnsubscribeResponse:
+      type: object
+      required: [unsubscribed, message]
+      properties:
+        unsubscribed:
+          type: boolean
+        message:
+          type: string
+
+    NewsletterSubscriber:
+      type: object
+      required: [id, email, marketingConsent, consentText, consentedAt, status, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        marketingConsent:
+          type: boolean
+        consentText:
+          type: string
+        consentedAt:
+          type: string
+        status:
+          type: string
+        unsubscribedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string

@@ -58,6 +58,13 @@ export interface StudioSettingsUpdate {
   allowCancellationRequests?: boolean;
   allowRescheduleRequests?: boolean;
   emailRemindersEnabled?: boolean;
+  reminderHoursBefore?: number;
+  thankYouHoursAfter?: number;
+  /** @nullable */
+  adminNotificationEmail?: string | null;
+  newsletterEnabled?: boolean;
+  /** @nullable */
+  whatsappDefaultMessage?: string | null;
   depositRequired?: boolean;
   /** @nullable */
   depositPercentage?: number | null;

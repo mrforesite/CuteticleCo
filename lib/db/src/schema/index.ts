@@ -12,3 +12,7 @@ export * from "./bookingRequests";
 export * from "./contactInquiries";
 export * from "./instagramPosts";
 export * from "./studioFaqs";
+export * from "./notificationTemplates";
+export * from "./notificationJobs";
+export * from "./promotions";
+export * from "./newsletterSubscribers";

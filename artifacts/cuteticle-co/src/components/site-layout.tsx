@@ -1,8 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, Instagram, ArrowUpRight, MessageCircle } from "lucide-react";
-import { useGetStudioSettings } from "@workspace/api-client-react";
+import {
+  useGetStudioSettings,
+  useListPromotions,
+  useSubscribeNewsletter,
+} from "@workspace/api-client-react";
 import { INSTAGRAM_URL, logoUrl } from "@/lib/site";
 
 const NAV = [
@@ -97,23 +101,31 @@ function Header() {
   }, []);
 
   const { data: settings } = useGetStudioSettings();
+  const { data: promos } = useListPromotions();
+  const bannerPromo = (promos ?? []).find((p) => p.showAsBanner);
+  const bannerText =
+    bannerPromo?.title ||
+    (settings?.announcementEnabled ? settings.announcementText : null);
+  const bannerLink =
+    bannerPromo?.ctaLink ||
+    (settings?.announcementEnabled ? settings.announcementLink : null);
 
   return (
     <>
-      {settings?.announcementEnabled && settings.announcementText && (
+      {bannerText && (
         <div
           className="bg-espresso px-4 py-2.5 text-center text-xs tracking-[0.12em] text-ivory"
           data-testid="banner-announcement"
         >
-          {settings.announcementLink ? (
+          {bannerLink ? (
             <Link
-              href={settings.announcementLink}
+              href={bannerLink}
               className="underline decoration-gold underline-offset-4 hover:text-gold"
             >
-              {settings.announcementText}
+              {bannerText}
             </Link>
           ) : (
-            <span>{settings.announcementText}</span>
+            <span>{bannerText}</span>
           )}
         </div>
       )}
@@ -220,10 +232,13 @@ function FloatingWhatsApp() {
   const { data: settings } = useGetStudioSettings();
   const digits = settings?.whatsappNumber?.replace(/[^\d]/g, "") ?? "";
   if (!digits) return null;
+  const msg =
+    settings?.whatsappDefaultMessage ||
+    "Hi The Cuteticle Co., I would love to enquire about booking an appointment.";
 
   return (
     <a
-      href={`https://wa.me/${digits}`}
+      href={`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`}
       target="_blank"
       rel="noreferrer"
       aria-label="Chat with The Cuteticle Co. on WhatsApp"
@@ -233,6 +248,103 @@ function FloatingWhatsApp() {
       <MessageCircle size={17} className="text-gold" />
       <span className="hidden sm:inline">WhatsApp</span>
     </a>
+  );
+}
+
+function FooterNewsletterForm() {
+  const subscribe = useSubscribeNewsletter();
+  const [firstName, setFirstName] = useState("");
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setErrMsg(null);
+    if (!consent) {
+      setErrMsg("Please check the consent box to subscribe.");
+      return;
+    }
+    subscribe.mutate(
+      {
+        data: {
+          email: email.trim(),
+          firstName: firstName.trim() || null,
+          marketingConsent: true,
+        },
+      },
+      {
+        onSuccess: (res) => {
+          setStatusMsg(res.message);
+          setFirstName("");
+          setEmail("");
+          setConsent(false);
+        },
+        onError: () =>
+          setErrMsg("Could not subscribe right now. Please try again."),
+      },
+    );
+  };
+
+  return (
+    <div
+      className="border-t border-ivory/10 bg-espresso/95"
+      data-testid="section-footer-newsletter"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
+        <div className="max-w-md">
+          <p className="eyebrow !text-gold">Stay In Touch</p>
+          <p className="mt-1 font-serif text-xl text-ivory">
+            Seasonal studio notes &amp; priority openings.
+          </p>
+        </div>
+        {statusMsg ? (
+          <p className="text-sm text-gold">{statusMsg}</p>
+        ) : (
+          <form onSubmit={onSubmit} className="w-full max-w-xl space-y-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <input
+                type="text"
+                placeholder="First name (optional)"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className="w-full rounded-full border border-ivory/20 bg-ivory/10 px-4 py-2.5 text-sm text-ivory placeholder:text-ivory/45 focus:border-gold focus:outline-none sm:w-44"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Your email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="flex-1 rounded-full border border-ivory/20 bg-ivory/10 px-4 py-2.5 text-sm text-ivory placeholder:text-ivory/45 focus:border-gold focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={subscribe.isPending}
+                className="rounded-full bg-gold px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-espresso transition-colors hover:bg-ivory"
+              >
+                {subscribe.isPending ? "Joining..." : "Subscribe"}
+              </button>
+            </div>
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ivory/65 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 accent-gold"
+              />
+              <span>
+                I explicitly agree to receive occasional studio updates and
+                seasonal offers from The Cuteticle Co. I can unsubscribe at any
+                time.
+              </span>
+            </label>
+            {errMsg && <p className="text-xs text-blush">{errMsg}</p>}
+          </form>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -329,6 +441,8 @@ function Footer() {
           </div>
         </div>
       </div>
+
+      {s?.newsletterEnabled && <FooterNewsletterForm />}
 
       <div className="border-t border-ivory/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-ivory/50 md:flex-row md:px-10">

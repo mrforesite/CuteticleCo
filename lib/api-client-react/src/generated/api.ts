@@ -64,10 +64,24 @@ import type {
   ListGalleryItemsParams,
   ListInquiriesParams,
   ListInstagramPostsParams,
+  ListNotificationJobsParams,
+  ListPromotionsParams,
   ListReviewsParams,
   ListServiceCategoriesParams,
   ListServicesParams,
   ManagedBookingResponse,
+  NewsletterSubscribeInput,
+  NewsletterSubscribeResponse,
+  NewsletterSubscriber,
+  NewsletterUnsubscribeResponse,
+  NotificationJob,
+  NotificationProviderStatus,
+  NotificationTemplate,
+  NotificationTemplateUpdate,
+  ProcessDueResponse,
+  Promotion,
+  PromotionInput,
+  PromotionUpdate,
   ReorderItemsInput,
   ReviewInput,
   ReviewUpdate,
@@ -4910,6 +4924,1175 @@ export function useListAuditLogs<TData = Awaited<ReturnType<typeof listAuditLogs
 
 
 
+
+export const getGetNotificationProviderStatusUrl = () => {
+
+
+
+
+  return `/api/admin/notifications/status`
+}
+
+/**
+ * @summary Get email provider configuration and delivery health (admin only)
+ */
+export const getNotificationProviderStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<NotificationProviderStatus> => {
+
+  return customFetch<NotificationProviderStatus>(getGetNotificationProviderStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationProviderStatusQueryKey = () => {
+    return [
+    `/api/admin/notifications/status`
+    ] as const;
+    }
+
+
+export const getGetNotificationProviderStatusQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNotificationProviderStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationProviderStatus>>> = ({ signal }) => getNotificationProviderStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationProviderStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationProviderStatus>>>
+export type GetNotificationProviderStatusQueryError = ErrorType<unknown>
+
+
+/** @summary Get email provider configuration and delivery health (admin only) */
+export function useGetNotificationProviderStatus<TData = Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationProviderStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationProviderStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get email provider configuration and delivery health (admin only) */
+export function useGetNotificationProviderStatus<TData = Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationProviderStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationProviderStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get email provider configuration and delivery health (admin only) */
+export function useGetNotificationProviderStatus<TData = Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get email provider configuration and delivery health (admin only) */
+export function useGetNotificationProviderStatus<TData = Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationProviderStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNotificationProviderStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListNotificationTemplatesUrl = () => {
+
+
+
+
+  return `/api/admin/notifications/templates`
+}
+
+/**
+ * @summary List customizable email notification templates (admin only)
+ */
+export const listNotificationTemplates = async ( options?: Parameters<typeof customFetch>[1]): Promise<NotificationTemplate[]> => {
+
+  return customFetch<NotificationTemplate[]>(getListNotificationTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNotificationTemplatesQueryKey = () => {
+    return [
+    `/api/admin/notifications/templates`
+    ] as const;
+    }
+
+
+export const getListNotificationTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listNotificationTemplates>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNotificationTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNotificationTemplates>>> = ({ signal }) => listNotificationTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNotificationTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listNotificationTemplates>>>
+export type ListNotificationTemplatesQueryError = ErrorType<unknown>
+
+
+/** @summary List customizable email notification templates (admin only) */
+export function useListNotificationTemplates<TData = Awaited<ReturnType<typeof listNotificationTemplates>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotificationTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listNotificationTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List customizable email notification templates (admin only) */
+export function useListNotificationTemplates<TData = Awaited<ReturnType<typeof listNotificationTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotificationTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listNotificationTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List customizable email notification templates (admin only) */
+export function useListNotificationTemplates<TData = Awaited<ReturnType<typeof listNotificationTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List customizable email notification templates (admin only) */
+export function useListNotificationTemplates<TData = Awaited<ReturnType<typeof listNotificationTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNotificationTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateNotificationTemplateUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/notifications/templates/${key}`
+}
+
+/**
+ * @summary Update a notification template or enable/disable it (admin only)
+ */
+export const updateNotificationTemplate = async (key: string,
+    notificationTemplateUpdate: NotificationTemplateUpdate, options?: Parameters<typeof customFetch>[1]): Promise<NotificationTemplate> => {
+
+  return customFetch<NotificationTemplate>(getUpdateNotificationTemplateUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(notificationTemplateUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateNotificationTemplateMutationKey = () => ['updateNotificationTemplate'] as const;
+
+export const getUpdateNotificationTemplateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNotificationTemplate>>, TError,UpdateNotificationTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateNotificationTemplate>>, TError,UpdateNotificationTemplateMutationVariables, TContext> => {
+
+const mutationKey = getUpdateNotificationTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateNotificationTemplate>>, UpdateNotificationTemplateMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  updateNotificationTemplate(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateNotificationTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof updateNotificationTemplate>>>
+    export type UpdateNotificationTemplateMutationBody = BodyType<NotificationTemplateUpdate>
+    export type UpdateNotificationTemplateMutationError = ErrorType<unknown>
+    export type UpdateNotificationTemplateMutationVariables = {key: string;data: BodyType<NotificationTemplateUpdate>}
+
+    /** @summary Update a notification template or enable/disable it (admin only) */
+export const useUpdateNotificationTemplate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNotificationTemplate>>, TError,UpdateNotificationTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateNotificationTemplate>>,
+        TError,
+        UpdateNotificationTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateNotificationTemplateMutationOptions(options), queryClient);
+    }
+
+export const getListNotificationJobsUrl = (params?: ListNotificationJobsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/notifications/jobs?${stringifiedParams}` : `/api/admin/notifications/jobs`
+}
+
+/**
+ * @summary List scheduled, sent, and failed notification jobs (admin only)
+ */
+export const listNotificationJobs = async (params?: ListNotificationJobsParams, options?: Parameters<typeof customFetch>[1]): Promise<NotificationJob[]> => {
+
+  return customFetch<NotificationJob[]>(getListNotificationJobsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNotificationJobsQueryKey = (params?: ListNotificationJobsParams,) => {
+    return [
+    `/api/admin/notifications/jobs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListNotificationJobsQueryOptions = <TData = Awaited<ReturnType<typeof listNotificationJobs>>, TError = ErrorType<unknown>>(params?: ListNotificationJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNotificationJobsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNotificationJobs>>> = ({ signal }) => listNotificationJobs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNotificationJobsQueryResult = NonNullable<Awaited<ReturnType<typeof listNotificationJobs>>>
+export type ListNotificationJobsQueryError = ErrorType<unknown>
+
+
+/** @summary List scheduled, sent, and failed notification jobs (admin only) */
+export function useListNotificationJobs<TData = Awaited<ReturnType<typeof listNotificationJobs>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListNotificationJobsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotificationJobs>>,
+          TError,
+          Awaited<ReturnType<typeof listNotificationJobs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List scheduled, sent, and failed notification jobs (admin only) */
+export function useListNotificationJobs<TData = Awaited<ReturnType<typeof listNotificationJobs>>, TError = ErrorType<unknown>>(
+ params?: ListNotificationJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotificationJobs>>,
+          TError,
+          Awaited<ReturnType<typeof listNotificationJobs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List scheduled, sent, and failed notification jobs (admin only) */
+export function useListNotificationJobs<TData = Awaited<ReturnType<typeof listNotificationJobs>>, TError = ErrorType<unknown>>(
+ params?: ListNotificationJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List scheduled, sent, and failed notification jobs (admin only) */
+export function useListNotificationJobs<TData = Awaited<ReturnType<typeof listNotificationJobs>>, TError = ErrorType<unknown>>(
+ params?: ListNotificationJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotificationJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNotificationJobsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRetryNotificationJobUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/notifications/jobs/${id}/retry`
+}
+
+/**
+ * @summary Retry a failed notification job (admin only)
+ */
+export const retryNotificationJob = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<NotificationJob> => {
+
+  return customFetch<NotificationJob>(getRetryNotificationJobUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryNotificationJobMutationKey = () => ['retryNotificationJob'] as const;
+
+export const getRetryNotificationJobMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotificationJob>>, TError,RetryNotificationJobMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryNotificationJob>>, TError,RetryNotificationJobMutationVariables, TContext> => {
+
+const mutationKey = getRetryNotificationJobMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryNotificationJob>>, RetryNotificationJobMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryNotificationJob(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryNotificationJobMutationResult = NonNullable<Awaited<ReturnType<typeof retryNotificationJob>>>
+
+    export type RetryNotificationJobMutationError = ErrorType<unknown>
+    export type RetryNotificationJobMutationVariables = {id: number}
+
+    /** @summary Retry a failed notification job (admin only) */
+export const useRetryNotificationJob = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotificationJob>>, TError,RetryNotificationJobMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryNotificationJob>>,
+        TError,
+        RetryNotificationJobMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryNotificationJobMutationOptions(options), queryClient);
+    }
+
+export const getProcessDueNotificationsUrl = () => {
+
+
+
+
+  return `/api/admin/notifications/process-due`
+}
+
+/**
+ * @summary Process any scheduled notifications currently due (admin only)
+ */
+export const processDueNotifications = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProcessDueResponse> => {
+
+  return customFetch<ProcessDueResponse>(getProcessDueNotificationsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getProcessDueNotificationsMutationKey = () => ['processDueNotifications'] as const;
+
+export const getProcessDueNotificationsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processDueNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof processDueNotifications>>, TError,void, TContext> => {
+
+const mutationKey = getProcessDueNotificationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof processDueNotifications>>, void> = () => {
+
+
+          return  processDueNotifications(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProcessDueNotificationsMutationResult = NonNullable<Awaited<ReturnType<typeof processDueNotifications>>>
+
+    export type ProcessDueNotificationsMutationError = ErrorType<unknown>
+
+
+    /** @summary Process any scheduled notifications currently due (admin only) */
+export const useProcessDueNotifications = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processDueNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof processDueNotifications>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getProcessDueNotificationsMutationOptions(options), queryClient);
+    }
+
+export const getListPromotionsUrl = (params?: ListPromotionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/promotions?${stringifiedParams}` : `/api/promotions`
+}
+
+/**
+ * @summary List active published promotions (or all promotions when admin passes includeUnpublished=true)
+ */
+export const listPromotions = async (params?: ListPromotionsParams, options?: Parameters<typeof customFetch>[1]): Promise<Promotion[]> => {
+
+  return customFetch<Promotion[]>(getListPromotionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPromotionsQueryKey = (params?: ListPromotionsParams,) => {
+    return [
+    `/api/promotions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPromotionsQueryOptions = <TData = Awaited<ReturnType<typeof listPromotions>>, TError = ErrorType<unknown>>(params?: ListPromotionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPromotionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPromotions>>> = ({ signal }) => listPromotions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPromotionsQueryResult = NonNullable<Awaited<ReturnType<typeof listPromotions>>>
+export type ListPromotionsQueryError = ErrorType<unknown>
+
+
+/** @summary List active published promotions (or all promotions when admin passes includeUnpublished=true) */
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListPromotionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPromotions>>,
+          TError,
+          Awaited<ReturnType<typeof listPromotions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active published promotions (or all promotions when admin passes includeUnpublished=true) */
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = ErrorType<unknown>>(
+ params?: ListPromotionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPromotions>>,
+          TError,
+          Awaited<ReturnType<typeof listPromotions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active published promotions (or all promotions when admin passes includeUnpublished=true) */
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = ErrorType<unknown>>(
+ params?: ListPromotionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active published promotions (or all promotions when admin passes includeUnpublished=true) */
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = ErrorType<unknown>>(
+ params?: ListPromotionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPromotionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePromotionUrl = () => {
+
+
+
+
+  return `/api/promotions`
+}
+
+/**
+ * @summary Create a promotional announcement (admin only)
+ */
+export const createPromotion = async (promotionInput: PromotionInput, options?: Parameters<typeof customFetch>[1]): Promise<Promotion> => {
+
+  return customFetch<Promotion>(getCreatePromotionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(promotionInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePromotionMutationKey = () => ['createPromotion'] as const;
+
+export const getCreatePromotionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,CreatePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,CreatePromotionMutationVariables, TContext> => {
+
+const mutationKey = getCreatePromotionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPromotion>>, CreatePromotionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPromotion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePromotionMutationResult = NonNullable<Awaited<ReturnType<typeof createPromotion>>>
+    export type CreatePromotionMutationBody = BodyType<PromotionInput>
+    export type CreatePromotionMutationError = ErrorType<unknown>
+    export type CreatePromotionMutationVariables = {data: BodyType<PromotionInput>}
+
+    /** @summary Create a promotional announcement (admin only) */
+export const useCreatePromotion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,CreatePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPromotion>>,
+        TError,
+        CreatePromotionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePromotionMutationOptions(options), queryClient);
+    }
+
+export const getUpdatePromotionUrl = (id: number,) => {
+
+
+
+
+  return `/api/promotions/${id}`
+}
+
+/**
+ * @summary Update a promotional announcement (admin only)
+ */
+export const updatePromotion = async (id: number,
+    promotionUpdate: PromotionUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Promotion> => {
+
+  return customFetch<Promotion>(getUpdatePromotionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(promotionUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePromotionMutationKey = () => ['updatePromotion'] as const;
+
+export const getUpdatePromotionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,UpdatePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,UpdatePromotionMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePromotionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePromotion>>, UpdatePromotionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePromotion(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePromotionMutationResult = NonNullable<Awaited<ReturnType<typeof updatePromotion>>>
+    export type UpdatePromotionMutationBody = BodyType<PromotionUpdate>
+    export type UpdatePromotionMutationError = ErrorType<unknown>
+    export type UpdatePromotionMutationVariables = {id: number;data: BodyType<PromotionUpdate>}
+
+    /** @summary Update a promotional announcement (admin only) */
+export const useUpdatePromotion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,UpdatePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePromotion>>,
+        TError,
+        UpdatePromotionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePromotionMutationOptions(options), queryClient);
+    }
+
+export const getDeletePromotionUrl = (id: number,) => {
+
+
+
+
+  return `/api/promotions/${id}`
+}
+
+/**
+ * @summary Delete a promotional announcement (admin only)
+ */
+export const deletePromotion = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteConfirmation> => {
+
+  return customFetch<DeleteConfirmation>(getDeletePromotionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePromotionMutationKey = () => ['deletePromotion'] as const;
+
+export const getDeletePromotionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePromotion>>, TError,DeletePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePromotion>>, TError,DeletePromotionMutationVariables, TContext> => {
+
+const mutationKey = getDeletePromotionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePromotion>>, DeletePromotionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePromotion(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePromotionMutationResult = NonNullable<Awaited<ReturnType<typeof deletePromotion>>>
+
+    export type DeletePromotionMutationError = ErrorType<unknown>
+    export type DeletePromotionMutationVariables = {id: number}
+
+    /** @summary Delete a promotional announcement (admin only) */
+export const useDeletePromotion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePromotion>>, TError,DeletePromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePromotion>>,
+        TError,
+        DeletePromotionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePromotionMutationOptions(options), queryClient);
+    }
+
+export const getSubscribeNewsletterUrl = () => {
+
+
+
+
+  return `/api/newsletter/subscribe`
+}
+
+/**
+ * @summary Subscribe to optional studio newsletter with explicit marketing consent
+ */
+export const subscribeNewsletter = async (newsletterSubscribeInput: NewsletterSubscribeInput, options?: Parameters<typeof customFetch>[1]): Promise<NewsletterSubscribeResponse> => {
+
+  return customFetch<NewsletterSubscribeResponse>(getSubscribeNewsletterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(newsletterSubscribeInput)
+  }
+);}
+
+
+
+
+
+export const getSubscribeNewsletterMutationKey = () => ['subscribeNewsletter'] as const;
+
+export const getSubscribeNewsletterMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof subscribeNewsletter>>, TError,SubscribeNewsletterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof subscribeNewsletter>>, TError,SubscribeNewsletterMutationVariables, TContext> => {
+
+const mutationKey = getSubscribeNewsletterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof subscribeNewsletter>>, SubscribeNewsletterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  subscribeNewsletter(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubscribeNewsletterMutationResult = NonNullable<Awaited<ReturnType<typeof subscribeNewsletter>>>
+    export type SubscribeNewsletterMutationBody = BodyType<NewsletterSubscribeInput>
+    export type SubscribeNewsletterMutationError = ErrorType<unknown>
+    export type SubscribeNewsletterMutationVariables = {data: BodyType<NewsletterSubscribeInput>}
+
+    /** @summary Subscribe to optional studio newsletter with explicit marketing consent */
+export const useSubscribeNewsletter = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof subscribeNewsletter>>, TError,SubscribeNewsletterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof subscribeNewsletter>>,
+        TError,
+        SubscribeNewsletterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubscribeNewsletterMutationOptions(options), queryClient);
+    }
+
+export const getUnsubscribeNewsletterUrl = (token: string,) => {
+
+
+
+
+  return `/api/newsletter/unsubscribe/${token}`
+}
+
+/**
+ * @summary Unsubscribe from the studio newsletter using a private token
+ */
+export const unsubscribeNewsletter = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<NewsletterUnsubscribeResponse> => {
+
+  return customFetch<NewsletterUnsubscribeResponse>(getUnsubscribeNewsletterUrl(token),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnsubscribeNewsletterMutationKey = () => ['unsubscribeNewsletter'] as const;
+
+export const getUnsubscribeNewsletterMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unsubscribeNewsletter>>, TError,UnsubscribeNewsletterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unsubscribeNewsletter>>, TError,UnsubscribeNewsletterMutationVariables, TContext> => {
+
+const mutationKey = getUnsubscribeNewsletterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unsubscribeNewsletter>>, UnsubscribeNewsletterMutationVariables> = (props) => {
+          const {token} = props ?? {};
+
+          return  unsubscribeNewsletter(token,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnsubscribeNewsletterMutationResult = NonNullable<Awaited<ReturnType<typeof unsubscribeNewsletter>>>
+
+    export type UnsubscribeNewsletterMutationError = ErrorType<unknown>
+    export type UnsubscribeNewsletterMutationVariables = {token: string}
+
+    /** @summary Unsubscribe from the studio newsletter using a private token */
+export const useUnsubscribeNewsletter = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unsubscribeNewsletter>>, TError,UnsubscribeNewsletterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unsubscribeNewsletter>>,
+        TError,
+        UnsubscribeNewsletterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnsubscribeNewsletterMutationOptions(options), queryClient);
+    }
+
+export const getListNewsletterSubscribersUrl = () => {
+
+
+
+
+  return `/api/admin/newsletter/subscribers`
+}
+
+/**
+ * @summary List newsletter subscribers (admin only)
+ */
+export const listNewsletterSubscribers = async ( options?: Parameters<typeof customFetch>[1]): Promise<NewsletterSubscriber[]> => {
+
+  return customFetch<NewsletterSubscriber[]>(getListNewsletterSubscribersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNewsletterSubscribersQueryKey = () => {
+    return [
+    `/api/admin/newsletter/subscribers`
+    ] as const;
+    }
+
+
+export const getListNewsletterSubscribersQueryOptions = <TData = Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNewsletterSubscribersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNewsletterSubscribers>>> = ({ signal }) => listNewsletterSubscribers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNewsletterSubscribersQueryResult = NonNullable<Awaited<ReturnType<typeof listNewsletterSubscribers>>>
+export type ListNewsletterSubscribersQueryError = ErrorType<unknown>
+
+
+/** @summary List newsletter subscribers (admin only) */
+export function useListNewsletterSubscribers<TData = Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNewsletterSubscribers>>,
+          TError,
+          Awaited<ReturnType<typeof listNewsletterSubscribers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List newsletter subscribers (admin only) */
+export function useListNewsletterSubscribers<TData = Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNewsletterSubscribers>>,
+          TError,
+          Awaited<ReturnType<typeof listNewsletterSubscribers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List newsletter subscribers (admin only) */
+export function useListNewsletterSubscribers<TData = Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List newsletter subscribers (admin only) */
+export function useListNewsletterSubscribers<TData = Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNewsletterSubscribers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNewsletterSubscribersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeleteNewsletterSubscriberUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/newsletter/subscribers/${id}`
+}
+
+/**
+ * @summary Remove a newsletter subscriber (admin only)
+ */
+export const deleteNewsletterSubscriber = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteConfirmation> => {
+
+  return customFetch<DeleteConfirmation>(getDeleteNewsletterSubscriberUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteNewsletterSubscriberMutationKey = () => ['deleteNewsletterSubscriber'] as const;
+
+export const getDeleteNewsletterSubscriberMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNewsletterSubscriber>>, TError,DeleteNewsletterSubscriberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNewsletterSubscriber>>, TError,DeleteNewsletterSubscriberMutationVariables, TContext> => {
+
+const mutationKey = getDeleteNewsletterSubscriberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNewsletterSubscriber>>, DeleteNewsletterSubscriberMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteNewsletterSubscriber(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteNewsletterSubscriberMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNewsletterSubscriber>>>
+
+    export type DeleteNewsletterSubscriberMutationError = ErrorType<unknown>
+    export type DeleteNewsletterSubscriberMutationVariables = {id: number}
+
+    /** @summary Remove a newsletter subscriber (admin only) */
+export const useDeleteNewsletterSubscriber = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNewsletterSubscriber>>, TError,DeleteNewsletterSubscriberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNewsletterSubscriber>>,
+        TError,
+        DeleteNewsletterSubscriberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteNewsletterSubscriberMutationOptions(options), queryClient);
+    }
 
 export const getGetAdminSummaryUrl = () => {
 

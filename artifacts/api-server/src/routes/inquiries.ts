@@ -134,7 +134,7 @@ router.post("/inquiries", async (req: Request, res: Response) => {
     const [settings] = await db.select().from(studioSettingsTable).limit(1);
     if (settings) {
       await sendInquiryAdminNotification({
-        inquiry: { name, email, phone, category, subject, message },
+        inquiry: { id: created.id, name, email, phone, category, subject, message },
         settings,
       });
     }

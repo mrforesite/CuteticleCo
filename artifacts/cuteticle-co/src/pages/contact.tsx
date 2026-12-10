@@ -266,7 +266,10 @@ export default function Contact() {
               )}
               {whatsappDigits && (
                 <a
-                  href={`https://wa.me/${whatsappDigits}`}
+                  href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+                    s?.whatsappDefaultMessage ||
+                      "Hi The Cuteticle Co., I would love to enquire about booking an appointment.",
+                  )}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex gap-3 hover:text-gold"

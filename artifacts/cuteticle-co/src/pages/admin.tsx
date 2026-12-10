@@ -5,6 +5,7 @@ import { Show, useClerk, useUser } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
+  Bell,
   CalendarClock,
   CalendarDays,
   ExternalLink,
@@ -31,6 +32,7 @@ import { AdminServicesCatalogue } from "@/components/admin-services";
 import { AdminAvailabilitySection } from "@/components/admin-availability";
 import { AdminClientsSection } from "@/components/admin-clients";
 import { AdminWebsiteContentSection } from "@/components/admin-content";
+import { AdminCommunicationsSection } from "@/components/admin-communications";
 import { AdminReportsSection } from "@/components/admin-reports";
 import { InquiriesSection, SettingsSection } from "./admin-sections";
 
@@ -40,6 +42,7 @@ const TABS = [
   { id: "services", label: "Services & Pricing", icon: Scissors },
   { id: "availability", label: "Availability", icon: CalendarClock },
   { id: "clients", label: "Clients", icon: Users },
+  { id: "communications", label: "Communications", icon: Bell },
   { id: "content", label: "Website Content", icon: Palette },
   { id: "enquiries", label: "Enquiries", icon: Mail },
   { id: "settings", label: "Business Settings", icon: Settings },
@@ -254,6 +257,7 @@ function Dashboard({ email }: { email: string | null }) {
                 {tab === "services" && <AdminServicesCatalogue />}
                 {tab === "availability" && <AdminAvailabilitySection />}
                 {tab === "clients" && <AdminClientsSection />}
+                {tab === "communications" && <AdminCommunicationsSection />}
                 {tab === "content" && <AdminWebsiteContentSection />}
                 {tab === "enquiries" && <InquiriesSection />}
                 {tab === "settings" && <SettingsSection />}

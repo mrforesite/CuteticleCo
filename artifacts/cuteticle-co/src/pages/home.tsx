@@ -15,6 +15,7 @@ import {
   useGetStudioSettings,
   useListGalleryItems,
   useListInstagramPosts,
+  useListPromotions,
   useListReviews,
 } from "@workspace/api-client-react";
 import { SiteLayout, Reveal } from "@/components/site-layout";
@@ -135,6 +136,7 @@ export default function Home() {
   const { data: gallery } = useListGalleryItems();
   const { data: reviews } = useListReviews();
   const { data: instagramPosts } = useListInstagramPosts();
+  const { data: promotions } = useListPromotions();
 
   const publishedReviews = (reviews ?? []).filter((r) => r.isPublished);
   const uploadedGallery = (gallery ?? []).slice(0, 6);
@@ -269,6 +271,38 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* OPTIONAL ACTIVE PROMOTIONS & STUDIO ANNOUNCEMENTS */}
+      {promotions && promotions.length > 0 && (
+        <section className="mx-auto max-w-7xl px-6 pb-16 md:px-10">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {promotions.map((promo) => (
+              <div
+                key={promo.id}
+                className="flex flex-col justify-between rounded-[1.75rem] border border-gold/30 bg-blush/25 p-7"
+                data-testid={`card-promotion-${promo.id}`}
+              >
+                <div>
+                  <p className="eyebrow">{promo.category}</p>
+                  <h2 className="mt-2 font-serif text-2xl text-espresso">
+                    {promo.title}
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-espresso/75">
+                    {promo.description}
+                  </p>
+                </div>
+                {promo.ctaLabel && promo.ctaLink && (
+                  <div className="mt-6">
+                    <Link href={promo.ctaLink} className="btn-primary !py-2.5 text-xs">
+                      {promo.ctaLabel}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 2. BRAND INTRODUCTION */}
       <section className="bg-linen/70 py-20 md:py-28" data-testid="section-brand-intro">

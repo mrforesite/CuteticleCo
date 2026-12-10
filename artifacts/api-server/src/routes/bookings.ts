@@ -51,7 +51,13 @@ import {
   zonedDateTimeToUtc,
 } from "../lib/bookingEngine";
 import { recordAuditLog } from "../lib/auditLog";
-import { sendBookingConfirmationEmail } from "../lib/emailNotifications";
+import {
+  cancelPendingBookingReminders,
+  scheduleBookingReminder,
+  sendAdminBookingAlert,
+  sendBookingConfirmationEmail,
+  sendBookingLifecycleEmail,
+} from "../lib/emailNotifications";
 import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
 import { upsertClientForBooking } from "./clients";
@@ -513,6 +519,24 @@ router.post(
         .where(eq(bookingRequestsTable.id, booking.id))
         .returning();
 
+      await cancelPendingBookingReminders(updated.id);
+      const origin = `${req.protocol}://${req.get("host")}`;
+      await Promise.all([
+        sendBookingLifecycleEmail({
+          templateKey: "booking_cancelled",
+          booking: updated,
+          settings,
+          idempotencySuffix: `guest-cancel-${Date.now()}`,
+        }),
+        sendAdminBookingAlert({
+          templateKey: "admin_cancellation_request",
+          booking: updated,
+          settings,
+          adminUrl: `${origin}/admin`,
+          idempotencySuffix: `guest-cancel-${Date.now()}`,
+        }),
+      ]);
+
       res.json(
         CancelManagedBookingResponse.parse(
           buildManagedResponse(updated, settings),
@@ -651,6 +675,28 @@ router.post(
         res.status(409).json({ error: result.error });
         return;
       }
+
+      const origin = `${req.protocol}://${req.get("host")}`;
+      const managementUrl = `${origin}/booking/${result.updated.managementToken}`;
+      await Promise.all([
+        sendBookingLifecycleEmail({
+          templateKey: "booking_rescheduled",
+          booking: result.updated,
+          settings,
+          managementUrl,
+        }),
+        sendAdminBookingAlert({
+          templateKey: "admin_reschedule_request",
+          booking: result.updated,
+          settings,
+          adminUrl: `${origin}/admin`,
+        }),
+        scheduleBookingReminder({
+          booking: result.updated,
+          settings,
+          managementUrl,
+        }),
+      ]);
 
       res.json(
         RescheduleManagedBookingResponse.parse(
@@ -926,11 +972,20 @@ router.post("/bookings", async (req: Request, res: Response) => {
 
     const origin = `${req.protocol}://${req.get("host")}`;
     const managementUrl = `${origin}/booking/${txResult.created.managementToken}`;
-    const emailResult = await sendBookingConfirmationEmail({
-      booking: txResult.created,
-      settings,
-      managementUrl,
-    });
+    const [emailResult] = await Promise.all([
+      sendBookingConfirmationEmail({
+        booking: txResult.created,
+        settings,
+        managementUrl,
+      }),
+      sendAdminBookingAlert({
+        templateKey: "admin_new_booking",
+        booking: txResult.created,
+        settings,
+        adminUrl: `${origin}/admin`,
+        idempotencySuffix: "initial",
+      }),
+    ]);
 
     res
       .status(201)
@@ -1161,6 +1216,66 @@ router.patch(
         entityId: updated.id,
         summary: `Updated booking ${updated.bookingReference ?? `#${updated.id}`} (${updated.clientName}) — status: ${updated.status}${d.amountPaid !== undefined ? `, payment recorded: ${updated.currency} ${updated.amountPaid}` : ""}`,
       });
+
+      const [settings] = await db.select().from(studioSettingsTable).limit(1);
+      if (settings) {
+        const origin = `${req.protocol}://${req.get("host")}`;
+        const managementUrl = updated.managementToken
+          ? `${origin}/booking/${updated.managementToken}`
+          : undefined;
+        const timeChanged =
+          (d.preferredDate !== undefined &&
+            d.preferredDate !== existing.preferredDate) ||
+          (d.startTime !== undefined && d.startTime !== existing.startTime);
+        const statusChanged =
+          d.status !== undefined && d.status !== existing.status;
+
+        if (timeChanged || (statusChanged && updated.status === "rescheduled")) {
+          await sendBookingLifecycleEmail({
+            templateKey: "booking_rescheduled",
+            booking: updated,
+            settings,
+            managementUrl,
+          });
+          await scheduleBookingReminder({
+            booking: updated,
+            settings,
+            managementUrl,
+          });
+        } else if (statusChanged && updated.status === "confirmed") {
+          await sendBookingLifecycleEmail({
+            templateKey: "booking_confirmed",
+            booking: updated,
+            settings,
+            managementUrl,
+            idempotencySuffix: "confirmed",
+          });
+          await scheduleBookingReminder({
+            booking: updated,
+            settings,
+            managementUrl,
+          });
+        } else if (statusChanged && updated.status === "cancelled") {
+          await cancelPendingBookingReminders(updated.id);
+          await sendBookingLifecycleEmail({
+            templateKey:
+              existing.status === "pending"
+                ? "booking_declined"
+                : "booking_cancelled",
+            booking: updated,
+            settings,
+            idempotencySuffix: `admin-${updated.status}`,
+          });
+        } else if (statusChanged && updated.status === "completed") {
+          await cancelPendingBookingReminders(updated.id);
+          await sendBookingLifecycleEmail({
+            templateKey: "post_appointment_thank_you",
+            booking: updated,
+            settings,
+            idempotencySuffix: "completed",
+          });
+        }
+      }
 
       res.json(UpdateBookingResponse.parse(formatBooking(updated)));
     } catch (err: unknown) {

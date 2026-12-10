@@ -94,6 +94,13 @@ export interface StudioSettings {
   allowCancellationRequests: boolean;
   allowRescheduleRequests: boolean;
   emailRemindersEnabled: boolean;
+  reminderHoursBefore?: number;
+  thankYouHoursAfter?: number;
+  /** @nullable */
+  adminNotificationEmail?: string | null;
+  newsletterEnabled?: boolean;
+  /** @nullable */
+  whatsappDefaultMessage?: string | null;
   depositRequired: boolean;
   /** @nullable */
   depositPercentage?: number | null;
@@ -164,6 +171,13 @@ export interface StudioSettingsUpdate {
   allowCancellationRequests?: boolean;
   allowRescheduleRequests?: boolean;
   emailRemindersEnabled?: boolean;
+  reminderHoursBefore?: number;
+  thankYouHoursAfter?: number;
+  /** @nullable */
+  adminNotificationEmail?: string | null;
+  newsletterEnabled?: boolean;
+  /** @nullable */
+  whatsappDefaultMessage?: string | null;
   depositRequired?: boolean;
   /** @nullable */
   depositPercentage?: number | null;
@@ -884,6 +898,150 @@ export interface InstagramPostUpdate {
   sortOrder?: number;
 }
 
+export interface NotificationProviderStatus {
+  provider: string;
+  configured: boolean;
+  fromEmailConfigured: boolean;
+  adminEmailConfigured?: boolean;
+  failedCount: number;
+  scheduledCount: number;
+  sentCount: number;
+}
+
+export interface NotificationTemplate {
+  id: number;
+  key: string;
+  audience: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+  subject: string;
+  body: string;
+  updatedAt: string;
+}
+
+export interface NotificationTemplateUpdate {
+  enabled?: boolean;
+  /** @minLength 1 */
+  subject?: string;
+  /** @minLength 1 */
+  body?: string;
+}
+
+export interface NotificationJob {
+  id: number;
+  idempotencyKey: string;
+  /** @nullable */
+  bookingId?: number | null;
+  templateKey: string;
+  audience: string;
+  recipientEmail: string;
+  /** @nullable */
+  recipientName?: string | null;
+  subject: string;
+  status: string;
+  scheduledFor: string;
+  attempts: number;
+  /** @nullable */
+  lastError?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  createdAt: string;
+}
+
+export interface ProcessDueResponse {
+  processed: number;
+  sent: number;
+  failed: number;
+}
+
+export interface Promotion {
+  id: number;
+  title: string;
+  category: string;
+  description: string;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  ctaLink?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  showAsBanner: boolean;
+  isPublished: boolean;
+  createdAt: string;
+}
+
+export interface PromotionInput {
+  /** @minLength 1 */
+  title: string;
+  /** @minLength 1 */
+  category: string;
+  /** @minLength 1 */
+  description: string;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  ctaLink?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  showAsBanner?: boolean;
+  isPublished?: boolean;
+}
+
+export interface PromotionUpdate {
+  /** @minLength 1 */
+  title?: string;
+  /** @minLength 1 */
+  category?: string;
+  /** @minLength 1 */
+  description?: string;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  ctaLink?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  showAsBanner?: boolean;
+  isPublished?: boolean;
+}
+
+export interface NewsletterSubscribeInput {
+  email: string;
+  /** @nullable */
+  firstName?: string | null;
+  marketingConsent: boolean;
+}
+
+export interface NewsletterSubscribeResponse {
+  subscribed: boolean;
+  message: string;
+}
+
+export interface NewsletterUnsubscribeResponse {
+  unsubscribed: boolean;
+  message: string;
+}
+
+export interface NewsletterSubscriber {
+  id: number;
+  email: string;
+  /** @nullable */
+  firstName?: string | null;
+  marketingConsent: boolean;
+  consentText: string;
+  consentedAt: string;
+  status: string;
+  /** @nullable */
+  unsubscribedAt?: string | null;
+  createdAt: string;
+}
+
 export type ListServiceCategoriesParams = {
   includeInactive?: boolean;
 };
@@ -929,5 +1087,13 @@ export type ListInstagramPostsParams = {
 export type GetAdminReportsParams = {
   from?: string;
   to?: string;
+};
+
+export type ListNotificationJobsParams = {
+  status?: string;
+};
+
+export type ListPromotionsParams = {
+  includeUnpublished?: boolean;
 };
 

@@ -74,6 +74,11 @@ export const GetStudioSettingsResponse = zod.object({
   "allowCancellationRequests": zod.boolean(),
   "allowRescheduleRequests": zod.boolean(),
   "emailRemindersEnabled": zod.boolean(),
+  "reminderHoursBefore": zod.int().optional(),
+  "thankYouHoursAfter": zod.int().optional(),
+  "adminNotificationEmail": zod.string().nullish(),
+  "newsletterEnabled": zod.boolean().optional(),
+  "whatsappDefaultMessage": zod.string().nullish(),
   "depositRequired": zod.boolean(),
   "depositPercentage": zod.int().nullish(),
   "depositFixedAmount": zod.number().nullish(),
@@ -144,6 +149,11 @@ export const UpdateStudioSettingsBody = zod.object({
   "allowCancellationRequests": zod.boolean().optional(),
   "allowRescheduleRequests": zod.boolean().optional(),
   "emailRemindersEnabled": zod.boolean().optional(),
+  "reminderHoursBefore": zod.int().optional(),
+  "thankYouHoursAfter": zod.int().optional(),
+  "adminNotificationEmail": zod.string().nullish(),
+  "newsletterEnabled": zod.boolean().optional(),
+  "whatsappDefaultMessage": zod.string().nullish(),
   "depositRequired": zod.boolean().optional(),
   "depositPercentage": zod.int().nullish(),
   "depositFixedAmount": zod.number().nullish(),
@@ -200,6 +210,11 @@ export const UpdateStudioSettingsResponse = zod.object({
   "allowCancellationRequests": zod.boolean(),
   "allowRescheduleRequests": zod.boolean(),
   "emailRemindersEnabled": zod.boolean(),
+  "reminderHoursBefore": zod.int().optional(),
+  "thankYouHoursAfter": zod.int().optional(),
+  "adminNotificationEmail": zod.string().nullish(),
+  "newsletterEnabled": zod.boolean().optional(),
+  "whatsappDefaultMessage": zod.string().nullish(),
   "depositRequired": zod.boolean(),
   "depositPercentage": zod.int().nullish(),
   "depositFixedAmount": zod.number().nullish(),
@@ -2062,6 +2077,304 @@ export const ListAuditLogsResponseItem = zod.object({
   "createdAt": zod.string()
 })
 export const ListAuditLogsResponse = zod.array(ListAuditLogsResponseItem)
+
+
+/**
+ * @summary Get email provider configuration and delivery health (admin only)
+ */
+export const GetNotificationProviderStatusResponse = zod.object({
+  "provider": zod.string(),
+  "configured": zod.boolean(),
+  "fromEmailConfigured": zod.boolean(),
+  "adminEmailConfigured": zod.boolean().optional(),
+  "failedCount": zod.int(),
+  "scheduledCount": zod.int(),
+  "sentCount": zod.int()
+})
+
+
+/**
+ * @summary List customizable email notification templates (admin only)
+ */
+export const ListNotificationTemplatesResponseItem = zod.object({
+  "id": zod.int(),
+  "key": zod.string(),
+  "audience": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "enabled": zod.boolean(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListNotificationTemplatesResponse = zod.array(ListNotificationTemplatesResponseItem)
+
+
+/**
+ * @summary Update a notification template or enable/disable it (admin only)
+ */
+export const UpdateNotificationTemplateParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const updateNotificationTemplateBodySubjectMin = 1;
+
+export const updateNotificationTemplateBodyBodyMin = 1;
+
+
+
+export const UpdateNotificationTemplateBody = zod.object({
+  "enabled": zod.boolean().optional(),
+  "subject": zod.string().min(updateNotificationTemplateBodySubjectMin).optional(),
+  "body": zod.string().min(updateNotificationTemplateBodyBodyMin).optional()
+})
+
+export const UpdateNotificationTemplateResponse = zod.object({
+  "id": zod.int(),
+  "key": zod.string(),
+  "audience": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "enabled": zod.boolean(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List scheduled, sent, and failed notification jobs (admin only)
+ */
+export const ListNotificationJobsQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const ListNotificationJobsResponseItem = zod.object({
+  "id": zod.int(),
+  "idempotencyKey": zod.string(),
+  "bookingId": zod.int().nullish(),
+  "templateKey": zod.string(),
+  "audience": zod.string(),
+  "recipientEmail": zod.string(),
+  "recipientName": zod.string().nullish(),
+  "subject": zod.string(),
+  "status": zod.string(),
+  "scheduledFor": zod.string(),
+  "attempts": zod.int(),
+  "lastError": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListNotificationJobsResponse = zod.array(ListNotificationJobsResponseItem)
+
+
+/**
+ * @summary Retry a failed notification job (admin only)
+ */
+export const RetryNotificationJobParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const RetryNotificationJobResponse = zod.object({
+  "id": zod.int(),
+  "idempotencyKey": zod.string(),
+  "bookingId": zod.int().nullish(),
+  "templateKey": zod.string(),
+  "audience": zod.string(),
+  "recipientEmail": zod.string(),
+  "recipientName": zod.string().nullish(),
+  "subject": zod.string(),
+  "status": zod.string(),
+  "scheduledFor": zod.string(),
+  "attempts": zod.int(),
+  "lastError": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Process any scheduled notifications currently due (admin only)
+ */
+export const ProcessDueNotificationsResponse = zod.object({
+  "processed": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int()
+})
+
+
+/**
+ * @summary List active published promotions (or all promotions when admin passes includeUnpublished=true)
+ */
+export const ListPromotionsQueryParams = zod.object({
+  "includeUnpublished": zod.coerce.boolean().optional()
+})
+
+export const ListPromotionsResponseItem = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaLink": zod.string().nullish(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "showAsBanner": zod.boolean(),
+  "isPublished": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListPromotionsResponse = zod.array(ListPromotionsResponseItem)
+
+
+/**
+ * @summary Create a promotional announcement (admin only)
+ */
+export const createPromotionBodyTitleMin = 1;
+
+export const createPromotionBodyCategoryMin = 1;
+
+export const createPromotionBodyDescriptionMin = 1;
+
+
+
+export const CreatePromotionBody = zod.object({
+  "title": zod.string().min(createPromotionBodyTitleMin),
+  "category": zod.string().min(createPromotionBodyCategoryMin),
+  "description": zod.string().min(createPromotionBodyDescriptionMin),
+  "ctaLabel": zod.string().nullish(),
+  "ctaLink": zod.string().nullish(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "showAsBanner": zod.boolean().optional(),
+  "isPublished": zod.boolean().optional()
+})
+
+export const CreatePromotionResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaLink": zod.string().nullish(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "showAsBanner": zod.boolean(),
+  "isPublished": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Update a promotional announcement (admin only)
+ */
+export const UpdatePromotionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updatePromotionBodyTitleMin = 1;
+
+export const updatePromotionBodyCategoryMin = 1;
+
+export const updatePromotionBodyDescriptionMin = 1;
+
+
+
+export const UpdatePromotionBody = zod.object({
+  "title": zod.string().min(updatePromotionBodyTitleMin).optional(),
+  "category": zod.string().min(updatePromotionBodyCategoryMin).optional(),
+  "description": zod.string().min(updatePromotionBodyDescriptionMin).optional(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaLink": zod.string().nullish(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "showAsBanner": zod.boolean().optional(),
+  "isPublished": zod.boolean().optional()
+})
+
+export const UpdatePromotionResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaLink": zod.string().nullish(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "showAsBanner": zod.boolean(),
+  "isPublished": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a promotional announcement (admin only)
+ */
+export const DeletePromotionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeletePromotionResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+
+/**
+ * @summary Subscribe to optional studio newsletter with explicit marketing consent
+ */
+export const SubscribeNewsletterBody = zod.object({
+  "email": zod.email(),
+  "firstName": zod.string().nullish(),
+  "marketingConsent": zod.boolean()
+})
+
+export const SubscribeNewsletterResponse = zod.object({
+  "subscribed": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Unsubscribe from the studio newsletter using a private token
+ */
+export const UnsubscribeNewsletterParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const UnsubscribeNewsletterResponse = zod.object({
+  "unsubscribed": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary List newsletter subscribers (admin only)
+ */
+export const ListNewsletterSubscribersResponseItem = zod.object({
+  "id": zod.int(),
+  "email": zod.string(),
+  "firstName": zod.string().nullish(),
+  "marketingConsent": zod.boolean(),
+  "consentText": zod.string(),
+  "consentedAt": zod.string(),
+  "status": zod.string(),
+  "unsubscribedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListNewsletterSubscribersResponse = zod.array(ListNewsletterSubscribersResponseItem)
+
+
+/**
+ * @summary Remove a newsletter subscriber (admin only)
+ */
+export const DeleteNewsletterSubscriberParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteNewsletterSubscriberResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
 
 
 /**

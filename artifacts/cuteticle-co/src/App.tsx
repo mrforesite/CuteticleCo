@@ -16,6 +16,7 @@ import Contact from "@/pages/contact";
 import Faq from "@/pages/faq";
 import Book from "@/pages/book";
 import ManageBooking from "@/pages/manage-booking";
+import NewsletterUnsubscribePage from "@/pages/newsletter-unsubscribe";
 import Admin from "@/pages/admin";
 import { BookingPolicy, PrivacyPolicy } from "@/pages/policies";
 
@@ -173,6 +174,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/contact" component={Contact} />
               <Route path="/book" component={Book} />
               <Route path="/booking/:token" component={ManageBooking} />
+              <Route path="/newsletter/unsubscribe/:token" component={NewsletterUnsubscribePage} />
               <Route path="/privacy-policy" component={PrivacyPolicy} />
               <Route path="/booking-policy" component={BookingPolicy} />
               <Route path="/admin" component={Admin} />

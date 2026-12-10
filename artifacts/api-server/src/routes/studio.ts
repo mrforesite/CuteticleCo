@@ -47,6 +47,11 @@ export function formatStudioSettings(row: typeof studioSettingsTable.$inferSelec
     allowCancellationRequests: row.allowCancellationRequests,
     allowRescheduleRequests: row.allowRescheduleRequests,
     emailRemindersEnabled: row.emailRemindersEnabled,
+    reminderHoursBefore: row.reminderHoursBefore ?? 24,
+    thankYouHoursAfter: row.thankYouHoursAfter ?? 2,
+    adminNotificationEmail: row.adminNotificationEmail ?? null,
+    newsletterEnabled: row.newsletterEnabled,
+    whatsappDefaultMessage: row.whatsappDefaultMessage ?? null,
     depositRequired: row.depositRequired,
     depositPercentage: row.depositPercentage ?? null,
     depositFixedAmount: row.depositFixedAmount ?? null,
@@ -149,6 +154,16 @@ router.patch(
         updatePayload.allowRescheduleRequests = data.allowRescheduleRequests;
       if (data.emailRemindersEnabled !== undefined)
         updatePayload.emailRemindersEnabled = data.emailRemindersEnabled;
+      if (data.reminderHoursBefore !== undefined)
+        updatePayload.reminderHoursBefore = Math.max(1, data.reminderHoursBefore);
+      if (data.thankYouHoursAfter !== undefined)
+        updatePayload.thankYouHoursAfter = Math.max(0, data.thankYouHoursAfter);
+      if (data.adminNotificationEmail !== undefined)
+        updatePayload.adminNotificationEmail = data.adminNotificationEmail;
+      if (data.newsletterEnabled !== undefined)
+        updatePayload.newsletterEnabled = data.newsletterEnabled;
+      if (data.whatsappDefaultMessage !== undefined)
+        updatePayload.whatsappDefaultMessage = data.whatsappDefaultMessage;
       if (data.depositRequired !== undefined)
         updatePayload.depositRequired = data.depositRequired;
       if (data.depositPercentage !== undefined)
