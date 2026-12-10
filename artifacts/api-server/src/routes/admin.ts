@@ -1,0 +1,91 @@
+import { GetAdminSummaryResponse } from "@workspace/api-zod";
+import {
+  bookingRequestsTable,
+  clientReviewsTable,
+  contactInquiriesTable,
+  db,
+  galleryItemsTable,
+  studioServicesTable,
+  studioSettingsTable,
+} from "@workspace/db";
+import { desc } from "drizzle-orm";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { ensureDefaultStudioData } from "../lib/seedStudio";
+import { requireAdmin } from "../middlewares/auth";
+import { formatBooking } from "./bookings";
+import { formatInquiry } from "./inquiries";
+
+const router: IRouter = Router();
+
+router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureDefaultStudioData();
+
+    const [
+      settingsRows,
+      services,
+      gallery,
+      reviews,
+      bookings,
+      inquiries,
+    ] = await Promise.all([
+      db.select().from(studioSettingsTable).limit(1),
+      db.select().from(studioServicesTable),
+      db.select().from(galleryItemsTable),
+      db.select().from(clientReviewsTable),
+      db
+        .select()
+        .from(bookingRequestsTable)
+        .orderBy(desc(bookingRequestsTable.createdAt)),
+      db
+        .select()
+        .from(contactInquiriesTable)
+        .orderBy(desc(contactInquiriesTable.createdAt)),
+    ]);
+
+    const settings = settingsRows[0];
+    const pendingBookingsCount = bookings.filter((b) => b.status === "pending").length;
+    const confirmedBookingsCount = bookings.filter(
+      (b) => b.status === "confirmed",
+    ).length;
+    const unreadInquiriesCount = inquiries.filter(
+      (i) => i.status === "new" || i.status === "unread",
+    ).length;
+    const activeServicesCount = services.filter((s) => s.isActive).length;
+    const publishedReviewsCount = reviews.filter((r) => r.isPublished).length;
+
+    const hasLogo = Boolean(settings?.logoObjectPath);
+    const hasContactDetails = Boolean(
+      settings?.contactEmail || settings?.contactPhone || settings?.address,
+    );
+    const hasBusinessHours =
+      Array.isArray(settings?.businessHours) && settings.businessHours.length > 0;
+    const hasPricing = services.some((s) => Boolean(s.priceLabel));
+    const hasReviews = publishedReviewsCount > 0;
+
+    res.json(
+      GetAdminSummaryResponse.parse({
+        pendingBookingsCount,
+        confirmedBookingsCount,
+        unreadInquiriesCount,
+        activeServicesCount,
+        galleryCount: gallery.length,
+        publishedReviewsCount,
+        setupChecklist: {
+          hasLogo,
+          hasContactDetails,
+          hasBusinessHours,
+          hasPricing,
+          hasReviews,
+        },
+        recentBookings: bookings.slice(0, 5).map(formatBooking),
+        recentInquiries: inquiries.slice(0, 5).map(formatInquiry),
+      }),
+    );
+  } catch (err) {
+    req.log.error({ err }, "Error building admin summary");
+    res.status(500).json({ error: "Failed to load admin summary" });
+  }
+});
+
+export default router;

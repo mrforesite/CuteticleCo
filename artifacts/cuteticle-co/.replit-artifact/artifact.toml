@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "The Cuteticle Co."
+description = "A modern, feminine, mobile-first beauty studio web application for The Cuteticle Co., founded by Diana Singh, featuring public studio pages (Home, About, Services, Gallery, Contact, Book Now) and an authenticated administrative dashboard to configure studio details, logo, hours, services, gallery, client reviews, bookings, and inquiries."
+version = "1.0.0"
+id = "artifacts/cuteticle-co"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19728
+
+[services.development]
+run = "pnpm --filter @workspace/cuteticle-co run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cuteticle-co", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/cuteticle-co/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19728"
+BASE_PATH = "/"
