@@ -1070,10 +1070,20 @@ router.post(
         }
       }
 
+      // Manual admin bookings always start as awaiting_payment — never confirmed without verified payment!
       const status =
-        d.status && (ALL_BOOKING_STATUSES as readonly string[]).includes(d.status)
+        d.status &&
+        d.status !== "confirmed" &&
+        (ALL_BOOKING_STATUSES as readonly string[]).includes(d.status)
           ? d.status
-          : "confirmed";
+          : "awaiting_payment";
+      const requiredAmountCents = totalPriceAmount
+        ? Math.round(totalPriceAmount * 100)
+        : 0;
+      const holdMinutes = Math.max(5, settings?.reservationHoldMinutes ?? 15);
+      const reservationExpiresAt = new Date(
+        Date.now() + holdMinutes * 60 * 1000,
+      );
 
       const [created] = await db
         .insert(bookingRequestsTable)
@@ -1083,6 +1093,9 @@ router.post(
           clientId,
           staffId,
           clientName: d.clientName.trim(),
+          firstName: d.clientName.trim().split(/\s+/)[0] || null,
+          lastName:
+            d.clientName.trim().split(/\s+/).slice(1).join(" ") || null,
           clientEmail: d.clientEmail.trim(),
           clientPhone: d.clientPhone?.trim() || null,
           serviceId: serviceRow?.id ?? null,
@@ -1095,15 +1108,18 @@ router.post(
           endTime,
           startAt,
           endAt,
+          reservationExpiresAt,
           durationMinutes: duration,
           bufferMinutes: settings?.bufferMinutes ?? 15,
           totalPriceAmount,
+          requiredAmountCents,
+          amountPaidCents: 0,
           currency,
           priceLabel,
           depositRequired: false,
           policyAccepted: true,
           policyAcceptedAt: new Date(),
-          paymentStatus: "unpaid",
+          paymentStatus: "not_initiated",
           notes: d.notes?.trim() || null,
           adminNotes: d.adminNotes?.trim() || null,
           status,
@@ -1163,6 +1179,22 @@ router.patch(
       if (!existing) {
         res.status(404).json({ error: "Booking request not found" });
         return;
+      }
+
+      // Core business rule: NO VERIFIED PAYMENT = NO CONFIRMED APPOINTMENT.
+      // Administrators cannot manually confirm an unpaid appointment or bypass PayWise verification.
+      if (d.status === "confirmed") {
+        const hasVerifiedPayment =
+          existing.paymentStatus === "paid" &&
+          (existing.requiredAmountCents <= 0 ||
+            existing.amountPaidCents >= existing.requiredAmountCents);
+        if (!hasVerifiedPayment) {
+          res.status(403).json({
+            error:
+              "Appointments cannot be confirmed without a verified PayWise payment. Please reconcile payment or send a payment link to the customer.",
+          });
+          return;
+        }
       }
 
       const patch: Partial<typeof bookingRequestsTable.$inferInsert> = {};

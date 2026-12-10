@@ -100,4 +100,30 @@ Automated client notifications (request received, confirmed, declined, reschedul
 | `DEFAULT_OBJECT_STORAGE_BUCKET_ID` | Persistent media storage bucket | Yes |
 | `RESEND_API_KEY` | Resend transactional email API key | For live emails |
 | `BOOKING_FROM_EMAIL` | Verified sender email address | For live emails |
-| `PAYWISE_MERCHANT_ID` / `PAYWISE_API_KEY` | Optional PayWise TTD online deposits | Optional (disabled until set) |
+| `PAYWISE_ENV` | `sandbox` (testing) or `production` (live cards) | For PayWise card checkout |
+| `PAYWISE_API_BASE_URL` | `https://sandbox-api.paywise.co` or `https://api.paywise.co` | Optional (auto-selected from `PAYWISE_ENV`) |
+| `PAYWISE_SUBSCRIPTION_KEY` | PayWise `PW-subscription-key` header (`pwsk_sbx_...` / `pwsk_prod_...`) | For PayWise card checkout |
+| `PAYWISE_API_KEY` | PayWise merchant `api_key` | For PayWise card checkout |
+| `PAYWISE_MERCHANT_MOBILE` | Verified PayWise payee mobile number (`+1868...`) | For PayWise card checkout |
+| `PAYWISE_API_VERSION` | API contract version (default `2024-10-01`) | Optional |
+| `PAYWISE_IP_ADDRESS` | Fixed institution IP for PayWise network validation | Optional |
+| `APP_BASE_URL` | Public HTTPS site URL for PayWise return, notify & callback URLs | Recommended for production |
+
+---
+
+## 9. PayWise Card Checkout Setup & Go-Live Checklist
+The Cuteticle Co. enforces **NO VERIFIED PAYMENT = NO CONFIRMED APPOINTMENT** using the official PayWise `2024-10-01` API (`POST /payments/request` and `GET /payments/status`).
+
+1. **Sandbox Testing**:
+   - Create a sandbox developer project at `https://sandbox-dashboard.paywise.co`.
+   - Set `PAYWISE_ENV=sandbox`, `PAYWISE_SUBSCRIPTION_KEY`, `PAYWISE_API_KEY`, `PAYWISE_MERCHANT_MOBILE`, and `APP_BASE_URL` in Replit **Secrets**.
+   - Complete a test card booking at `/book`, verify the redirect to `/book/payment-result`, confirm the appointment updates automatically to `Confirmed`, and verify the transaction appears under `/admin` → **Payments**.
+2. **Production Activation**:
+   - Obtain approved production keys from `https://dashboard.paywise.co` (`pwsk_prod_...` + live merchant `api_key`).
+   - Switch `PAYWISE_ENV=production` and `PAYWISE_API_BASE_URL=https://api.paywise.co`, ensuring `APP_BASE_URL` uses your live HTTPS domain.
+   - Run a small live card test and verify `GET /payments/status` reconciliation in `/admin` → **Payments**.
+3. **Run Automated Verification Suites**:
+   ```bash
+   pnpm --filter @workspace/api-server run test:prod
+   pnpm --filter @workspace/api-server run test:paywise
+   ```

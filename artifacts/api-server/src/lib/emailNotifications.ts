@@ -50,16 +50,18 @@ With love,
     audience: "client",
     label: "Appointment Confirmed",
     description:
-      "Sent when an appointment is officially confirmed (either automatically or by Diana).",
+      "Sent automatically once a verified PayWise payment confirms the appointment.",
     enabled: true,
-    subject: "Your moment of self-care is booked — {{studio_name}}",
+    subject: "Your appointment is confirmed! — {{studio_name}}",
     body: `Hi {{first_name}},
 
-Your moment of self-care is officially booked! We look forward to welcoming you to {{studio_name}}.
+Thank you for making a little time for yourself!
+
+Your payment has been successfully received, and your appointment at {{studio_name}} is officially confirmed.
 
 {{appointment_details}}
 
-Thank you for making a little time for yourself.
+We look forward to welcoming you and helping you look and feel your best.
 
 With love,
 {{studio_name}}`,
@@ -267,6 +269,25 @@ function buildAppointmentDetailsHtml(
   }
   if (booking.priceLabel) {
     rows.push(["Price", booking.priceLabel]);
+  }
+  if (booking.amountPaidCents > 0) {
+    rows.push([
+      "Amount Paid",
+      `${booking.currency || "TTD"} ${(booking.amountPaidCents / 100).toFixed(2)} (${booking.paymentMethod || "PayWise Card"})`,
+    ]);
+    if (booking.receiptNumber) {
+      rows.push(["Receipt Number", booking.receiptNumber]);
+    }
+    const totalCents = booking.totalPriceAmount
+      ? Math.round(booking.totalPriceAmount * 100)
+      : booking.requiredAmountCents;
+    const balanceCents = Math.max(0, totalCents - booking.amountPaidCents);
+    if (balanceCents > 0) {
+      rows.push([
+        "Remaining Balance",
+        `${booking.currency || "TTD"} ${(balanceCents / 100).toFixed(2)}`,
+      ]);
+    }
   }
   if (settings.address) {
     rows.push(["Location", settings.address]);

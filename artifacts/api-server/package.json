@@ -8,6 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "test:prod": "esbuild src/production-readiness.test.ts --bundle --platform=node --format=cjs --outfile=dist/prod-readiness.test.cjs && node --test dist/prod-readiness.test.cjs; code=$?; rm -f dist/prod-readiness.test.cjs; exit $code",
+    "test:paywise": "esbuild src/paywise-booking.test.ts --bundle --external:pino --external:pino-pretty --external:thread-stream --platform=node --format=cjs --outfile=dist/paywise-booking.test.cjs && node --test dist/paywise-booking.test.cjs; code=$?; rm -f dist/paywise-booking.test.cjs; exit $code",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

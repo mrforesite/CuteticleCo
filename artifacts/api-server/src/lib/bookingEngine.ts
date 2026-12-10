@@ -21,15 +21,34 @@ export const ACTIVE_BOOKING_STATUSES = new Set([
   "pending",
   "confirmed",
   "rescheduled",
+  "awaiting_payment",
+  "payment_verification_in_progress",
 ]);
 
 export const ALL_BOOKING_STATUSES = [
+  "awaiting_payment",
+  "payment_verification_in_progress",
   "pending",
   "confirmed",
   "completed",
   "cancelled",
+  "expired",
   "rescheduled",
   "no_show",
+  "requires_resolution",
+] as const;
+
+export const ALL_PAYMENT_STATUSES = [
+  "not_initiated",
+  "pending",
+  "paid",
+  "failed",
+  "cancelled",
+  "expired",
+  "refund_pending",
+  "refunded",
+  "partially_refunded",
+  "requires_review",
 ] as const;
 
 export function parseTimeToMinutes(hhmm: string): number | null {

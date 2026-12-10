@@ -14,6 +14,8 @@ export const bookingRequestsTable = pgTable("booking_requests", {
     onDelete: "set null",
   }),
   clientName: text("client_name").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
   clientEmail: text("client_email").notNull(),
   clientPhone: text("client_phone"),
   serviceId: integer("service_id").references(() => studioServicesTable.id, {
@@ -25,24 +27,29 @@ export const bookingRequestsTable = pgTable("booking_requests", {
     .$type<ServiceAddonRow[]>()
     .notNull()
     .default([]),
+  serviceSnapshot: jsonb("service_snapshot").$type<Record<string, unknown> | null>(),
   preferredDate: text("preferred_date").notNull(), // YYYY-MM-DD
   preferredTimeWindow: text("preferred_time_window").notNull(),
   startTime: text("start_time"), // HH:MM
   endTime: text("end_time"), // HH:MM
   startAt: timestamp("start_at", { withTimezone: true }),
   endAt: timestamp("end_at", { withTimezone: true }),
+  reservationExpiresAt: timestamp("reservation_expires_at", { withTimezone: true }),
   durationMinutes: integer("duration_minutes"),
   bufferMinutes: integer("buffer_minutes").notNull().default(0),
   totalPriceAmount: doublePrecision("total_price_amount"),
+  requiredAmountCents: integer("required_amount_cents").notNull().default(0),
+  amountPaidCents: integer("amount_paid_cents").notNull().default(0),
   currency: text("currency").notNull().default("TTD"),
   priceLabel: text("price_label"),
   depositRequired: boolean("deposit_required").notNull().default(false),
   depositAmount: doublePrecision("deposit_amount"),
   policyAccepted: boolean("policy_accepted").notNull().default(false),
   policyAcceptedAt: timestamp("policy_accepted_at", { withTimezone: true }),
-  paymentStatus: text("payment_status").notNull().default("not_required"),
+  paymentStatus: text("payment_status").notNull().default("not_initiated"),
   amountPaid: doublePrecision("amount_paid").notNull().default(0),
   paymentMethod: text("payment_method"),
+  receiptNumber: text("receipt_number").unique(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   rescheduleRequestedDate: text("reschedule_requested_date"),
   rescheduleRequestedTime: text("reschedule_requested_time"),

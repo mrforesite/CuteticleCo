@@ -16,6 +16,7 @@ const Gallery = lazy(() => import("@/pages/gallery"));
 const Contact = lazy(() => import("@/pages/contact"));
 const Faq = lazy(() => import("@/pages/faq"));
 const Book = lazy(() => import("@/pages/book"));
+const PaymentResultPage = lazy(() => import("@/pages/payment-result"));
 const ManageBooking = lazy(() => import("@/pages/manage-booking"));
 const NewsletterUnsubscribePage = lazy(
   () => import("@/pages/newsletter-unsubscribe"),
@@ -196,6 +197,10 @@ function ClerkProviderWithRoutes() {
                   <Route path="/faq" component={Faq} />
                   <Route path="/contact" component={Contact} />
                   <Route path="/book" component={Book} />
+                  <Route
+                    path="/book/payment-result"
+                    component={PaymentResultPage}
+                  />
                   <Route path="/booking/:token" component={ManageBooking} />
                   <Route
                     path="/newsletter/unsubscribe/:token"

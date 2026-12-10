@@ -16,3 +16,4 @@ export * from "./notificationTemplates";
 export * from "./notificationJobs";
 export * from "./promotions";
 export * from "./newsletterSubscribers";
+export * from "./payments";

@@ -8,6 +8,7 @@ import {
   Bell,
   CalendarClock,
   CalendarDays,
+  CreditCard,
   ExternalLink,
   KeyRound,
   LayoutGrid,
@@ -31,6 +32,7 @@ import { AdminAppointmentsSection } from "@/components/admin-appointments";
 import { AdminServicesCatalogue } from "@/components/admin-services";
 import { AdminAvailabilitySection } from "@/components/admin-availability";
 import { AdminClientsSection } from "@/components/admin-clients";
+import { AdminPaymentsSection } from "@/components/admin-payments";
 import { AdminWebsiteContentSection } from "@/components/admin-content";
 import { AdminCommunicationsSection } from "@/components/admin-communications";
 import { AdminReportsSection } from "@/components/admin-reports";
@@ -39,6 +41,7 @@ import { InquiriesSection, SettingsSection } from "./admin-sections";
 const TABS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "appointments", label: "Appointments", icon: CalendarDays },
+  { id: "payments", label: "Payments", icon: CreditCard },
   { id: "services", label: "Services & Pricing", icon: Scissors },
   { id: "availability", label: "Availability", icon: CalendarClock },
   { id: "clients", label: "Clients", icon: Users },
@@ -254,6 +257,7 @@ function Dashboard({ email }: { email: string | null }) {
               >
                 {tab === "overview" && <AdminOverview go={setTab} />}
                 {tab === "appointments" && <AdminAppointmentsSection />}
+                {tab === "payments" && <AdminPaymentsSection />}
                 {tab === "services" && <AdminServicesCatalogue />}
                 {tab === "availability" && <AdminAvailabilitySection />}
                 {tab === "clients" && <AdminClientsSection />}

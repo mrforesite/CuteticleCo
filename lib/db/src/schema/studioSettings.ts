@@ -58,6 +58,7 @@ export const studioSettingsTable = pgTable("studio_settings", {
   depositInstructions: text("deposit_instructions"),
   bufferMinutes: integer("buffer_minutes").notNull().default(15),
   slotIntervalMinutes: integer("slot_interval_minutes").notNull().default(30),
+  reservationHoldMinutes: integer("reservation_hold_minutes").notNull().default(15),
   minBookingNoticeHours: integer("min_booking_notice_hours").notNull().default(24),
   cancellationWindowHours: integer("cancellation_window_hours").notNull().default(24),
   maxAdvanceBookingDays: integer("max_advance_booking_days").notNull().default(60),
