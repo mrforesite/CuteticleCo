@@ -6,14 +6,14 @@ import {
   useGetStudioSettings, getGetStudioSettingsQueryKey, useUpdateStudioSettings,
   useListGalleryItems, getListGalleryItemsQueryKey, useCreateGalleryItem, useUpdateGalleryItem, useDeleteGalleryItem,
   useListReviews, getListReviewsQueryKey, useCreateReview, useUpdateReview, useDeleteReview,
-  useListBookings, getListBookingsQueryKey, useUpdateBooking, useDeleteBooking,
   useListInquiries, getListInquiriesQueryKey, useUpdateInquiry, useDeleteInquiry,
   useListInstagramPosts, getListInstagramPostsQueryKey, useCreateInstagramPost, useUpdateInstagramPost, useDeleteInstagramPost,
-  type GalleryItem, type ClientReview, type BusinessHourEntry, type BookingRequest, type InstagramPost,
+  type GalleryItem, type ClientReview, type BusinessHourEntry, type InstagramPost,
 } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Panel, ConfirmDelete, Empty, Skeletons, StatusPill, Toggle, useObjectUpload } from "@/components/admin-kit";
+import { AdminBookingsSection } from "@/components/admin-bookings";
 import { AdminServicesCatalogue } from "@/components/admin-services";
 import { CATEGORIES, DAYS, logoUrl, resolveImage } from "@/lib/site";
 import { format } from "date-fns";
@@ -344,63 +344,8 @@ export function ReviewsSection() {
 }
 
 /* ---------------- BOOKINGS ---------------- */
-const BOOKING_STATUSES = ["pending", "confirmed", "completed", "cancelled"];
 export function BookingsSection() {
-  const [status, setStatus] = useState("all");
-  const { data, isLoading } = useListBookings(status === "all" ? undefined : { status });
-  return (
-    <Panel eyebrow="Appointment requests" title="Bookings">
-      <div className="no-scrollbar mb-6 flex gap-2 overflow-x-auto">
-        {["all", ...BOOKING_STATUSES].map((s) => <button key={s} type="button" className="chip capitalize" data-active={status === s} onClick={() => setStatus(s)} data-testid={`button-booking-filter-${s}`}>{s}</button>)}
-      </div>
-      {isLoading ? <Skeletons /> : !data?.length ? <Empty title="No bookings here" text="Requests from the Book Now page will appear in this list." /> : (
-        <div className="space-y-3">{data.map((b) => <BookingRow key={b.id} b={b} />)}</div>
-      )}
-    </Panel>
-  );
-}
-
-function BookingRow({ b }: { b: BookingRequest }) {
-  const update = useUpdateBooking();
-  const del = useDeleteBooking();
-  const inv = useInvalidate();
-  const key = getListBookingsQueryKey() as unknown as unknown[];
-  const [notes, setNotes] = useState(b.adminNotes ?? "");
-  const [open, setOpen] = useState(false);
-  const set = (data: { status?: string; adminNotes?: string | null }) => update.mutate({ id: b.id, data }, { onSuccess: () => inv(key) });
-  return (
-    <div className="rounded-2xl border border-border p-5" data-testid={`row-booking-${b.id}`}>
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <div className="flex items-center gap-3"><p className="font-serif text-xl text-espresso">{b.clientName}</p><StatusPill status={b.status} /></div>
-          <p className="mt-1 text-sm text-espresso/70">{b.serviceName} <span className="text-taupe">· {b.serviceCategory}</span></p>
-          <p className="mt-1 text-sm text-espresso/60">{b.preferredDate} · {b.preferredTimeWindow}</p>
-          <div className="mt-2 flex flex-wrap gap-4 text-sm">
-            <a href={`mailto:${b.clientEmail}`} className="inline-flex items-center gap-1.5 text-espresso/70 hover:text-gold"><Mail size={13} />{b.clientEmail}</a>
-            {b.clientPhone && <a href={`tel:${b.clientPhone}`} className="inline-flex items-center gap-1.5 text-espresso/70 hover:text-gold"><Phone size={13} />{b.clientPhone}</a>}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {b.status !== "confirmed" && b.status !== "completed" && <button type="button" className="rounded-full bg-espresso px-4 py-2 text-xs uppercase tracking-wider text-ivory" onClick={() => set({ status: "confirmed" })} data-testid={`button-confirm-booking-${b.id}`}>Confirm</button>}
-          {b.status === "confirmed" && <button type="button" className="rounded-full bg-gold px-4 py-2 text-xs uppercase tracking-wider text-white" onClick={() => set({ status: "completed" })} data-testid={`button-complete-booking-${b.id}`}>Complete</button>}
-          {b.status !== "cancelled" && <button type="button" className="rounded-full border border-border px-4 py-2 text-xs uppercase tracking-wider text-espresso/70" onClick={() => set({ status: "cancelled" })} data-testid={`button-cancel-booking-${b.id}`}>Cancel</button>}
-          <button type="button" className={iconBtn} onClick={() => setOpen(!open)} aria-label="Notes" data-testid={`button-notes-booking-${b.id}`}><Pencil size={13} /></button>
-          <ConfirmDelete label="this booking" onConfirm={() => del.mutate({ id: b.id }, { onSuccess: () => inv(key) })}>
-            <button type="button" className={iconBtn} aria-label="Delete" data-testid={`button-delete-booking-${b.id}`}><Trash2 size={13} /></button>
-          </ConfirmDelete>
-        </div>
-      </div>
-      {b.notes && <p className="mt-3 rounded-xl bg-ivory p-3 text-sm text-espresso/70"><span className="text-taupe">Client note: </span>{b.notes}</p>}
-      {b.adminNotes && !open && <p className="mt-2 rounded-xl bg-blush/30 p-3 text-sm text-espresso/70"><span className="text-taupe">Private: </span>{b.adminNotes}</p>}
-      {open && (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input className="field" placeholder="Private admin notes" value={notes} onChange={(e) => setNotes(e.target.value)} data-testid={`input-admin-notes-${b.id}`} />
-          <button type="button" className="btn-primary !py-2.5" onClick={() => { set({ adminNotes: notes.trim() || null }); setOpen(false); }} data-testid={`button-save-notes-${b.id}`}>Save</button>
-        </div>
-      )}
-      <p className="mt-3 text-xs text-espresso/40">Received {fmt(b.createdAt)}</p>
-    </div>
-  );
+  return <AdminBookingsSection />;
 }
 
 /* ---------------- INQUIRIES ---------------- */

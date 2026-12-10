@@ -1,8 +1,14 @@
-import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
-import { studioServicesTable } from "./studioServices";
+import { boolean, doublePrecision, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { staffMembersTable } from "./staffMembers";
+import { studioServicesTable, type ServiceAddonRow } from "./studioServices";
 
 export const bookingRequestsTable = pgTable("booking_requests", {
   id: serial("id").primaryKey(),
+  bookingReference: text("booking_reference").unique(),
+  managementToken: text("management_token").unique(),
+  staffId: integer("staff_id").references(() => staffMembersTable.id, {
+    onDelete: "set null",
+  }),
   clientName: text("client_name").notNull(),
   clientEmail: text("client_email").notNull(),
   clientPhone: text("client_phone"),
@@ -11,8 +17,30 @@ export const bookingRequestsTable = pgTable("booking_requests", {
   }),
   serviceCategory: text("service_category").notNull(),
   serviceName: text("service_name").notNull(),
-  preferredDate: text("preferred_date").notNull(),
+  selectedAddons: jsonb("selected_addons")
+    .$type<ServiceAddonRow[]>()
+    .notNull()
+    .default([]),
+  preferredDate: text("preferred_date").notNull(), // YYYY-MM-DD
   preferredTimeWindow: text("preferred_time_window").notNull(),
+  startTime: text("start_time"), // HH:MM
+  endTime: text("end_time"), // HH:MM
+  startAt: timestamp("start_at", { withTimezone: true }),
+  endAt: timestamp("end_at", { withTimezone: true }),
+  durationMinutes: integer("duration_minutes"),
+  bufferMinutes: integer("buffer_minutes").notNull().default(0),
+  totalPriceAmount: doublePrecision("total_price_amount"),
+  currency: text("currency").notNull().default("TTD"),
+  priceLabel: text("price_label"),
+  depositRequired: boolean("deposit_required").notNull().default(false),
+  depositAmount: doublePrecision("deposit_amount"),
+  policyAccepted: boolean("policy_accepted").notNull().default(false),
+  policyAcceptedAt: timestamp("policy_accepted_at", { withTimezone: true }),
+  paymentStatus: text("payment_status").notNull().default("not_required"),
+  rescheduleRequestedDate: text("reschedule_requested_date"),
+  rescheduleRequestedTime: text("reschedule_requested_time"),
+  rescheduleReason: text("reschedule_reason"),
+  cancellationReason: text("cancellation_reason"),
   notes: text("notes"),
   status: text("status").notNull().default("pending"),
   adminNotes: text("admin_notes"),

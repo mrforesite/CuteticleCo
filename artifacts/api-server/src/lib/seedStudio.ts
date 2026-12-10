@@ -1,4 +1,4 @@
-import { db, serviceCategoriesTable, studioSettingsTable } from "@workspace/db";
+import { db, serviceCategoriesTable, staffMembersTable, studioSettingsTable } from "@workspace/db";
 import { logger } from "./logger";
 
 const INITIAL_CATEGORIES = [
@@ -84,6 +84,17 @@ export async function ensureDefaultStudioData(): Promise<void> {
     if (existingCategories.length === 0) {
       await db.insert(serviceCategoriesTable).values(INITIAL_CATEGORIES);
       logger.info("Seeded 5 initial service categories (no unconfirmed individual services)");
+    }
+
+    const existingStaff = await db.select().from(staffMembersTable).limit(1);
+    if (existingStaff.length === 0) {
+      await db.insert(staffMembersTable).values({
+        name: "Diana Singh",
+        title: "Founder & Lead Beauty Professional",
+        isDefault: true,
+        isActive: true,
+      });
+      logger.info("Seeded default staff member: Diana Singh");
     }
 
     seeded = true;

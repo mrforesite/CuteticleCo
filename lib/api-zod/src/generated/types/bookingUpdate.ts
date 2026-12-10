@@ -12,4 +12,6 @@ export interface BookingUpdate {
   adminNotes?: string | null;
   preferredDate?: string;
   preferredTimeWindow?: string;
+  /** @nullable */
+  startTime?: string | null;
 }

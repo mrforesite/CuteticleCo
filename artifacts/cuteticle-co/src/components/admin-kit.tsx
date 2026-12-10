@@ -81,8 +81,10 @@ export function Skeletons({ n = 3 }: { n?: number }) {
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-blush/60 text-espresso",
   confirmed: "bg-gold/20 text-[#7a5d22]",
+  rescheduled: "bg-sky-100 text-sky-900",
   completed: "bg-[#e4ece2] text-[#3f5a3a]",
   cancelled: "bg-linen text-espresso/50 line-through",
+  no_show: "bg-destructive/15 text-destructive",
   new: "bg-blush/60 text-espresso",
   unread: "bg-blush/60 text-espresso",
   read: "bg-linen text-espresso/70",
@@ -93,7 +95,7 @@ const STATUS_STYLE: Record<string, string> = {
 export function StatusPill({ status }: { status: string }) {
   return (
     <span className={`inline-flex rounded-full px-2.5 py-1 text-[0.68rem] uppercase tracking-[0.14em] ${STATUS_STYLE[status] ?? "bg-linen text-espresso/70"}`}>
-      {status}
+      {status.replace("_", " ")}
     </span>
   );
 }

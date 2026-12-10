@@ -1,38 +1,670 @@
 import {
+  CancelManagedBookingBody,
+  CancelManagedBookingParams,
+  CancelManagedBookingResponse,
+  CreateBlockedTimeBody,
+  CreateBlockedTimeResponse,
   CreateBookingBody,
   CreateBookingResponse,
+  DeleteBlockedTimeParams,
+  DeleteBlockedTimeResponse,
   DeleteBookingParams,
   DeleteBookingResponse,
+  GetBookingAvailabilityQueryParams,
+  GetBookingAvailabilityResponse,
+  GetManagedBookingParams,
+  GetManagedBookingResponse,
+  ListBlockedTimesResponse,
   ListBookingsQueryParams,
   ListBookingsResponse,
+  ListStaffMembersResponse,
+  RescheduleManagedBookingBody,
+  RescheduleManagedBookingParams,
+  RescheduleManagedBookingResponse,
   UpdateBookingBody,
   UpdateBookingParams,
   UpdateBookingResponse,
 } from "@workspace/api-zod";
-import { bookingRequestsTable, db } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
+import {
+  blockedTimesTable,
+  bookingRequestsTable,
+  db,
+  staffMembersTable,
+  studioServicesTable,
+  studioSettingsTable,
+  type ServiceAddonRow,
+  type StudioSettingsRow,
+} from "@workspace/db";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
+import {
+  ALL_BOOKING_STATUSES,
+  buildCalendarIcs,
+  calculateAvailableSlots,
+  formatTimeLabel,
+  generateBookingReference,
+  generateManagementToken,
+  minutesToTimeString,
+  parseTimeToMinutes,
+  zonedDateTimeToUtc,
+} from "../lib/bookingEngine";
+import { sendBookingConfirmationEmail } from "../lib/emailNotifications";
+import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-export function formatBooking(row: typeof bookingRequestsTable.$inferSelect) {
+export function formatBooking(
+  row: typeof bookingRequestsTable.$inferSelect,
+  emailSent?: boolean,
+) {
   return {
     id: row.id,
+    bookingReference: row.bookingReference ?? null,
+    managementToken: row.managementToken ?? null,
+    staffId: row.staffId ?? null,
     clientName: row.clientName,
     clientEmail: row.clientEmail,
     clientPhone: row.clientPhone ?? null,
     serviceId: row.serviceId ?? null,
     serviceCategory: row.serviceCategory,
     serviceName: row.serviceName,
+    selectedAddons: Array.isArray(row.selectedAddons) ? row.selectedAddons : [],
     preferredDate: row.preferredDate,
     preferredTimeWindow: row.preferredTimeWindow,
+    startTime: row.startTime ?? null,
+    endTime: row.endTime ?? null,
+    startAt: row.startAt ? row.startAt.toISOString() : null,
+    endAt: row.endAt ? row.endAt.toISOString() : null,
+    durationMinutes: row.durationMinutes ?? null,
+    bufferMinutes: row.bufferMinutes ?? 0,
+    totalPriceAmount: row.totalPriceAmount ?? null,
+    currency: row.currency || "TTD",
+    priceLabel: row.priceLabel ?? null,
+    depositRequired: Boolean(row.depositRequired),
+    depositAmount: row.depositAmount ?? null,
+    policyAccepted: Boolean(row.policyAccepted),
+    paymentStatus: row.paymentStatus || "not_required",
+    rescheduleRequestedDate: row.rescheduleRequestedDate ?? null,
+    rescheduleRequestedTime: row.rescheduleRequestedTime ?? null,
+    rescheduleReason: row.rescheduleReason ?? null,
+    cancellationReason: row.cancellationReason ?? null,
     notes: row.notes ?? null,
     status: row.status,
     adminNotes: row.adminNotes ?? null,
+    ...(emailSent !== undefined ? { emailSent } : {}),
     createdAt: row.createdAt.toISOString(),
   };
 }
+
+function formatComputedTotalLabel(
+  amount: number | null,
+  pricingType: string,
+  currency: string,
+): string {
+  if (amount == null || amount <= 0 || pricingType === "on_request") {
+    return "Price on request";
+  }
+  const formatted = Number.isInteger(amount)
+    ? String(amount)
+    : amount.toFixed(2);
+  if (pricingType === "starting") {
+    return `From ${currency} ${formatted}`;
+  }
+  return `${currency} ${formatted}`;
+}
+
+function buildManagedResponse(
+  booking: typeof bookingRequestsTable.$inferSelect,
+  settings: StudioSettingsRow,
+) {
+  const timezone = settings.timezone || "America/Port_of_Spain";
+  const windowHours = Math.max(0, settings.cancellationWindowHours ?? 24);
+  const terminalStatuses = new Set(["cancelled", "completed", "no_show"]);
+
+  let canCancel = true;
+  let cancelBlockedReason: string | null = null;
+  let canReschedule = true;
+  let rescheduleBlockedReason: string | null = null;
+
+  if (terminalStatuses.has(booking.status)) {
+    canCancel = false;
+    cancelBlockedReason = `This appointment is already ${booking.status.replace("_", " ")}.`;
+    canReschedule = false;
+    rescheduleBlockedReason = `This appointment is already ${booking.status.replace("_", " ")}.`;
+  } else {
+    if (!settings.allowCancellationRequests) {
+      canCancel = false;
+      cancelBlockedReason =
+        "Online cancellation requests are currently disabled. Please contact the studio directly.";
+    }
+    if (!settings.allowRescheduleRequests) {
+      canReschedule = false;
+      rescheduleBlockedReason =
+        "Online rescheduling is currently disabled. Please contact the studio directly.";
+    }
+
+    if (booking.startAt) {
+      const hoursUntil =
+        (booking.startAt.getTime() - Date.now()) / (1000 * 60 * 60);
+      if (hoursUntil < windowHours) {
+        if (canCancel) {
+          canCancel = false;
+          cancelBlockedReason = `Cancellations must be made at least ${windowHours} hours before your appointment. Please contact the studio directly.`;
+        }
+        if (canReschedule) {
+          canReschedule = false;
+          rescheduleBlockedReason = `Reschedule requests must be made at least ${windowHours} hours before your appointment. Please contact the studio directly.`;
+        }
+      }
+    }
+  }
+
+  return {
+    booking: formatBooking(booking),
+    timezone,
+    canCancel,
+    cancelBlockedReason,
+    canReschedule,
+    rescheduleBlockedReason,
+    cancellationWindowHours: windowHours,
+    depositInstructions: settings.depositInstructions ?? null,
+  };
+}
+
+async function getDefaultStaffId(): Promise<number | null> {
+  await ensureDefaultStudioData();
+  const staff = await db
+    .select()
+    .from(staffMembersTable)
+    .where(eq(staffMembersTable.isActive, true))
+    .orderBy(desc(staffMembersTable.isDefault), asc(staffMembersTable.id))
+    .limit(1);
+  return staff[0]?.id ?? null;
+}
+
+/* ==================== STAFF & BLOCKED TIMES ==================== */
+
+router.get("/staff", async (req: Request, res: Response) => {
+  try {
+    await ensureDefaultStudioData();
+    const rows = await db
+      .select()
+      .from(staffMembersTable)
+      .where(eq(staffMembersTable.isActive, true))
+      .orderBy(desc(staffMembersTable.isDefault), asc(staffMembersTable.id));
+
+    res.json(
+      ListStaffMembersResponse.parse(
+        rows.map((s) => ({
+          id: s.id,
+          name: s.name,
+          title: s.title ?? null,
+          isDefault: s.isDefault,
+          isActive: s.isActive,
+        })),
+      ),
+    );
+  } catch (err) {
+    req.log.error({ err }, "Error listing staff members");
+    res.status(500).json({ error: "Failed to load staff members" });
+  }
+});
+
+router.get("/blocked-times", async (req: Request, res: Response) => {
+  try {
+    const rows = await db
+      .select()
+      .from(blockedTimesTable)
+      .orderBy(asc(blockedTimesTable.date), asc(blockedTimesTable.startTime));
+
+    res.json(
+      ListBlockedTimesResponse.parse(
+        rows.map((b) => ({
+          id: b.id,
+          staffId: b.staffId ?? null,
+          date: b.date,
+          startTime: b.startTime ?? null,
+          endTime: b.endTime ?? null,
+          reason: b.reason ?? null,
+          createdAt: b.createdAt.toISOString(),
+        })),
+      ),
+    );
+  } catch (err) {
+    req.log.error({ err }, "Error listing blocked times");
+    res.status(500).json({ error: "Failed to load blocked times" });
+  }
+});
+
+router.post(
+  "/blocked-times",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const parsed = CreateBlockedTimeBody.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid blocked time payload" });
+        return;
+      }
+
+      const staffId = parsed.data.staffId ?? (await getDefaultStaffId());
+      const [created] = await db
+        .insert(blockedTimesTable)
+        .values({
+          staffId,
+          date: parsed.data.date,
+          startTime: parsed.data.startTime || null,
+          endTime: parsed.data.endTime || null,
+          reason: parsed.data.reason?.trim() || null,
+        })
+        .returning();
+
+      res.status(201).json(
+        CreateBlockedTimeResponse.parse({
+          id: created.id,
+          staffId: created.staffId ?? null,
+          date: created.date,
+          startTime: created.startTime ?? null,
+          endTime: created.endTime ?? null,
+          reason: created.reason ?? null,
+          createdAt: created.createdAt.toISOString(),
+        }),
+      );
+    } catch (err) {
+      req.log.error({ err }, "Error creating blocked time");
+      res.status(500).json({ error: "Failed to block date/time" });
+    }
+  },
+);
+
+router.delete(
+  "/blocked-times/:id",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const paramsParsed = DeleteBlockedTimeParams.safeParse(req.params);
+      if (!paramsParsed.success) {
+        res.status(400).json({ error: "Invalid blocked time ID" });
+        return;
+      }
+
+      const [deleted] = await db
+        .delete(blockedTimesTable)
+        .where(eq(blockedTimesTable.id, paramsParsed.data.id))
+        .returning();
+
+      if (!deleted) {
+        res.status(404).json({ error: "Blocked time not found" });
+        return;
+      }
+
+      res.json(
+        DeleteBlockedTimeResponse.parse({ deleted: true, id: deleted.id }),
+      );
+    } catch (err) {
+      req.log.error({ err }, "Error deleting blocked time");
+      res.status(500).json({ error: "Failed to delete blocked time" });
+    }
+  },
+);
+
+/* ==================== AVAILABILITY CALCULATOR ==================== */
+
+router.get("/bookings/availability", async (req: Request, res: Response) => {
+  try {
+    await ensureDefaultStudioData();
+    const parsed = GetBookingAvailabilityQueryParams.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Please provide a valid date (YYYY-MM-DD)" });
+      return;
+    }
+
+    const { date, serviceId, staffId } = parsed.data;
+    let durationMinutes = parsed.data.durationMinutes ?? 0;
+
+    if ((!durationMinutes || durationMinutes <= 0) && serviceId) {
+      const [service] = await db
+        .select()
+        .from(studioServicesTable)
+        .where(eq(studioServicesTable.id, serviceId))
+        .limit(1);
+      if (service?.durationMinutes && service.durationMinutes > 0) {
+        durationMinutes = service.durationMinutes;
+      }
+    }
+
+    if (!durationMinutes || durationMinutes <= 0) {
+      durationMinutes = 60;
+    }
+
+    const [settings] = await db.select().from(studioSettingsTable).limit(1);
+    if (!settings) {
+      res.status(500).json({ error: "Studio settings unavailable" });
+      return;
+    }
+
+    const resolvedStaffId = staffId ?? (await getDefaultStaffId());
+    const [blockedTimes, existingBookings] = await Promise.all([
+      db
+        .select()
+        .from(blockedTimesTable)
+        .where(eq(blockedTimesTable.date, date)),
+      resolvedStaffId
+        ? db
+            .select()
+            .from(bookingRequestsTable)
+            .where(
+              and(
+                eq(bookingRequestsTable.preferredDate, date),
+                eq(bookingRequestsTable.staffId, resolvedStaffId),
+              ),
+            )
+        : db
+            .select()
+            .from(bookingRequestsTable)
+            .where(eq(bookingRequestsTable.preferredDate, date)),
+    ]);
+
+    const result = calculateAvailableSlots({
+      date,
+      durationMinutes,
+      settings,
+      blockedTimes,
+      existingBookings,
+    });
+
+    res.json(GetBookingAvailabilityResponse.parse(result));
+  } catch (err) {
+    req.log.error({ err }, "Error calculating booking availability");
+    res.status(500).json({ error: "Failed to calculate availability" });
+  }
+});
+
+/* ==================== CUSTOMER SELF-SERVICE MANAGEMENT ==================== */
+
+router.get("/bookings/manage/:token", async (req: Request, res: Response) => {
+  try {
+    await ensureDefaultStudioData();
+    const parsed = GetManagedBookingParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid appointment token" });
+      return;
+    }
+
+    const [booking] = await db
+      .select()
+      .from(bookingRequestsTable)
+      .where(eq(bookingRequestsTable.managementToken, parsed.data.token))
+      .limit(1);
+
+    if (!booking) {
+      res.status(404).json({ error: "Appointment not found" });
+      return;
+    }
+
+    const [settings] = await db.select().from(studioSettingsTable).limit(1);
+    if (!settings) {
+      res.status(500).json({ error: "Studio settings unavailable" });
+      return;
+    }
+
+    res.json(
+      GetManagedBookingResponse.parse(buildManagedResponse(booking, settings)),
+    );
+  } catch (err) {
+    req.log.error({ err }, "Error loading managed booking");
+    res.status(500).json({ error: "Failed to load appointment" });
+  }
+});
+
+router.get(
+  "/bookings/manage/:token/calendar.ics",
+  async (req: Request, res: Response) => {
+    try {
+      const token = String(req.params.token || "");
+      const [booking] = await db
+        .select()
+        .from(bookingRequestsTable)
+        .where(eq(bookingRequestsTable.managementToken, token))
+        .limit(1);
+
+      if (!booking) {
+        res.status(404).json({ error: "Appointment not found" });
+        return;
+      }
+
+      const [settings] = await db.select().from(studioSettingsTable).limit(1);
+      const ics = buildCalendarIcs(
+        booking,
+        settings?.studioName || "The Cuteticle Co.",
+        settings?.address,
+      );
+
+      res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${booking.bookingReference || "appointment"}.ics"`,
+      );
+      res.send(ics);
+    } catch (err) {
+      req.log.error({ err }, "Error generating ICS calendar file");
+      res.status(500).json({ error: "Failed to generate calendar invite" });
+    }
+  },
+);
+
+router.post(
+  "/bookings/manage/:token/cancel",
+  async (req: Request, res: Response) => {
+    try {
+      await ensureDefaultStudioData();
+      const paramsParsed = CancelManagedBookingParams.safeParse(req.params);
+      const bodyParsed = CancelManagedBookingBody.safeParse(req.body ?? {});
+      if (!paramsParsed.success) {
+        res.status(400).json({ error: "Invalid appointment token" });
+        return;
+      }
+
+      const [booking] = await db
+        .select()
+        .from(bookingRequestsTable)
+        .where(eq(bookingRequestsTable.managementToken, paramsParsed.data.token))
+        .limit(1);
+
+      if (!booking) {
+        res.status(404).json({ error: "Appointment not found" });
+        return;
+      }
+
+      const [settings] = await db.select().from(studioSettingsTable).limit(1);
+      if (!settings) {
+        res.status(500).json({ error: "Studio settings unavailable" });
+        return;
+      }
+
+      const managed = buildManagedResponse(booking, settings);
+      if (!managed.canCancel) {
+        res.status(400).json({
+          error:
+            managed.cancelBlockedReason || "Cancellation is not permitted.",
+        });
+        return;
+      }
+
+      const reason = bodyParsed.success
+        ? bodyParsed.data.reason?.trim() || null
+        : null;
+
+      const [updated] = await db
+        .update(bookingRequestsTable)
+        .set({
+          status: "cancelled",
+          cancellationReason: reason,
+        })
+        .where(eq(bookingRequestsTable.id, booking.id))
+        .returning();
+
+      res.json(
+        CancelManagedBookingResponse.parse(
+          buildManagedResponse(updated, settings),
+        ),
+      );
+    } catch (err) {
+      req.log.error({ err }, "Error cancelling appointment");
+      res.status(500).json({ error: "Failed to cancel appointment" });
+    }
+  },
+);
+
+router.post(
+  "/bookings/manage/:token/reschedule",
+  async (req: Request, res: Response) => {
+    try {
+      await ensureDefaultStudioData();
+      const paramsParsed = RescheduleManagedBookingParams.safeParse(req.params);
+      const bodyParsed = RescheduleManagedBookingBody.safeParse(req.body);
+      if (!paramsParsed.success || !bodyParsed.success) {
+        res.status(400).json({ error: "Please select a valid new date and time" });
+        return;
+      }
+
+      const [settings] = await db.select().from(studioSettingsTable).limit(1);
+      if (!settings) {
+        res.status(500).json({ error: "Studio settings unavailable" });
+        return;
+      }
+
+      const result = await db.transaction(async (tx) => {
+        const [booking] = await tx
+          .select()
+          .from(bookingRequestsTable)
+          .where(
+            eq(bookingRequestsTable.managementToken, paramsParsed.data.token),
+          )
+          .limit(1);
+
+        if (!booking) return { kind: "not_found" as const };
+
+        const managed = buildManagedResponse(booking, settings);
+        if (!managed.canReschedule) {
+          return {
+            kind: "blocked" as const,
+            error:
+              managed.rescheduleBlockedReason || "Rescheduling is not permitted.",
+          };
+        }
+
+        const staffId = booking.staffId ?? (await getDefaultStaffId());
+        const lockKey = `${staffId ?? 0}:${bodyParsed.data.preferredDate}`;
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+        );
+
+        const durationMinutes = booking.durationMinutes || 60;
+        const [blockedTimes, existingBookings] = await Promise.all([
+          tx
+            .select()
+            .from(blockedTimesTable)
+            .where(eq(blockedTimesTable.date, bodyParsed.data.preferredDate)),
+          staffId
+            ? tx
+                .select()
+                .from(bookingRequestsTable)
+                .where(
+                  and(
+                    eq(
+                      bookingRequestsTable.preferredDate,
+                      bodyParsed.data.preferredDate,
+                    ),
+                    eq(bookingRequestsTable.staffId, staffId),
+                  ),
+                )
+            : tx
+                .select()
+                .from(bookingRequestsTable)
+                .where(
+                  eq(
+                    bookingRequestsTable.preferredDate,
+                    bodyParsed.data.preferredDate,
+                  ),
+                ),
+        ]);
+
+        const availability = calculateAvailableSlots({
+          date: bodyParsed.data.preferredDate,
+          durationMinutes,
+          settings,
+          blockedTimes,
+          existingBookings,
+          excludeBookingId: booking.id,
+        });
+
+        const matchedSlot = availability.slots.find(
+          (s) => s.startTime === bodyParsed.data.startTime,
+        );
+        if (!matchedSlot) {
+          return {
+            kind: "conflict" as const,
+            error:
+              "That time slot is no longer available. Please pick another time.",
+          };
+        }
+
+        const [updated] = await tx
+          .update(bookingRequestsTable)
+          .set({
+            preferredDate: bodyParsed.data.preferredDate,
+            preferredTimeWindow: formatTimeLabel(matchedSlot.startTime),
+            startTime: matchedSlot.startTime,
+            endTime: matchedSlot.endTime,
+            startAt: new Date(matchedSlot.startAtIso),
+            endAt: new Date(matchedSlot.endAtIso),
+            status: settings.autoConfirmBookings ? "confirmed" : "rescheduled",
+            rescheduleRequestedDate: bodyParsed.data.preferredDate,
+            rescheduleRequestedTime: matchedSlot.startTime,
+            rescheduleReason: bodyParsed.data.reason?.trim() || null,
+          })
+          .where(eq(bookingRequestsTable.id, booking.id))
+          .returning();
+
+        return { kind: "ok" as const, updated };
+      });
+
+      if (result.kind === "not_found") {
+        res.status(404).json({ error: "Appointment not found" });
+        return;
+      }
+      if (result.kind === "blocked") {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      if (result.kind === "conflict") {
+        res.status(409).json({ error: result.error });
+        return;
+      }
+
+      res.json(
+        RescheduleManagedBookingResponse.parse(
+          buildManagedResponse(result.updated, settings),
+        ),
+      );
+    } catch (err: unknown) {
+      const pgCode = (err as { code?: string })?.code;
+      if (pgCode === "23P01") {
+        res.status(409).json({
+          error:
+            "That appointment slot was just booked by someone else. Please choose another time.",
+        });
+        return;
+      }
+      req.log.error({ err }, "Error rescheduling appointment");
+      res.status(500).json({ error: "Failed to reschedule appointment" });
+    }
+  },
+);
+
+/* ==================== ADMIN & PUBLIC BOOKING CRUD ==================== */
 
 router.get("/bookings", requireAdmin, async (req: Request, res: Response) => {
   try {
@@ -50,7 +682,7 @@ router.get("/bookings", requireAdmin, async (req: Request, res: Response) => {
           .from(bookingRequestsTable)
           .orderBy(desc(bookingRequestsTable.createdAt));
 
-    res.json(ListBookingsResponse.parse(rows.map(formatBooking)));
+    res.json(ListBookingsResponse.parse(rows.map((r) => formatBooking(r))));
   } catch (err) {
     req.log.error({ err }, "Error listing booking requests");
     res.status(500).json({ error: "Failed to load booking requests" });
@@ -59,85 +691,358 @@ router.get("/bookings", requireAdmin, async (req: Request, res: Response) => {
 
 router.post("/bookings", async (req: Request, res: Response) => {
   try {
+    await ensureDefaultStudioData();
     const parsed = CreateBookingBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: "Please complete all required booking fields" });
+      res
+        .status(400)
+        .json({ error: "Please complete all required booking fields" });
       return;
     }
 
-    const [created] = await db
-      .insert(bookingRequestsTable)
-      .values({
-        clientName: parsed.data.clientName,
-        clientEmail: parsed.data.clientEmail,
-        clientPhone: parsed.data.clientPhone ?? null,
-        serviceId: parsed.data.serviceId ?? null,
-        serviceCategory: parsed.data.serviceCategory,
-        serviceName: parsed.data.serviceName,
-        preferredDate: parsed.data.preferredDate,
-        preferredTimeWindow: parsed.data.preferredTimeWindow,
-        notes: parsed.data.notes ?? null,
-        status: "pending",
-      })
-      .returning();
+    const d = parsed.data;
+    const [settings] = await db.select().from(studioSettingsTable).limit(1);
+    if (!settings) {
+      res.status(500).json({ error: "Studio settings unavailable" });
+      return;
+    }
 
-    res.status(201).json(CreateBookingResponse.parse(formatBooking(created)));
-  } catch (err) {
+    if (!settings.onlineBookingsEnabled) {
+      res.status(400).json({
+        error:
+          "Online bookings are currently disabled. Please contact the studio directly.",
+      });
+      return;
+    }
+
+    if (d.startTime && !d.policyAccepted) {
+      res.status(400).json({
+        error: "Please accept the booking and cancellation policies to continue.",
+      });
+      return;
+    }
+
+    const currency = settings.defaultCurrency || "TTD";
+    const timezone = settings.timezone || "America/Port_of_Spain";
+    const staffId = d.staffId ?? (await getDefaultStaffId());
+
+    const txResult = await db.transaction(async (tx) => {
+      const lockKey = `${staffId ?? 0}:${d.preferredDate}`;
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`);
+
+      let serviceRow: typeof studioServicesTable.$inferSelect | null = null;
+      if (d.serviceId) {
+        const [found] = await tx
+          .select()
+          .from(studioServicesTable)
+          .where(eq(studioServicesTable.id, d.serviceId))
+          .limit(1);
+        if (!found || !found.isActive || !found.isBookable) {
+          return {
+            kind: "bad_request" as const,
+            error: "The selected service is not currently available for online booking.",
+          };
+        }
+        serviceRow = found;
+      }
+
+      const selectedAddons: ServiceAddonRow[] = (d.selectedAddons ?? []).map(
+        (a) => ({
+          name: a.name.trim(),
+          priceAmount:
+            a.priceAmount != null && a.priceAmount > 0 ? a.priceAmount : null,
+          durationMinutes:
+            a.durationMinutes != null && a.durationMinutes > 0
+              ? a.durationMinutes
+              : null,
+        }),
+      );
+
+      const baseDuration = serviceRow?.durationMinutes ?? 60;
+      const addonsDuration = selectedAddons.reduce(
+        (sum, a) => sum + (a.durationMinutes ?? 0),
+        0,
+      );
+      const totalDuration = baseDuration + addonsDuration;
+
+      const basePricingType = serviceRow?.pricingType ?? "on_request";
+      const basePrice =
+        basePricingType !== "on_request" &&
+        serviceRow?.priceAmount != null &&
+        serviceRow.priceAmount > 0
+          ? serviceRow.priceAmount
+          : null;
+      const addonsPrice = selectedAddons.reduce(
+        (sum, a) => sum + (a.priceAmount ?? 0),
+        0,
+      );
+      const totalPriceAmount =
+        basePrice != null ? basePrice + addonsPrice : null;
+      const priceLabel = formatComputedTotalLabel(
+        totalPriceAmount,
+        basePricingType,
+        serviceRow?.currency || currency,
+      );
+
+      let depositAmount: number | null = null;
+      if (settings.depositRequired) {
+        if (
+          settings.depositFixedAmount != null &&
+          settings.depositFixedAmount > 0
+        ) {
+          depositAmount = settings.depositFixedAmount;
+        } else if (
+          settings.depositPercentage != null &&
+          settings.depositPercentage > 0 &&
+          totalPriceAmount != null
+        ) {
+          depositAmount =
+            Math.round(
+              ((totalPriceAmount * settings.depositPercentage) / 100) * 100,
+            ) / 100;
+        }
+      }
+
+      let startTime: string | null = d.startTime ?? null;
+      let endTime: string | null = null;
+      let startAt: Date | null = null;
+      let endAt: Date | null = null;
+      let preferredTimeWindow = d.preferredTimeWindow;
+
+      if (startTime) {
+        const [blockedTimes, existingBookings] = await Promise.all([
+          tx
+            .select()
+            .from(blockedTimesTable)
+            .where(eq(blockedTimesTable.date, d.preferredDate)),
+          staffId
+            ? tx
+                .select()
+                .from(bookingRequestsTable)
+                .where(
+                  and(
+                    eq(bookingRequestsTable.preferredDate, d.preferredDate),
+                    eq(bookingRequestsTable.staffId, staffId),
+                  ),
+                )
+            : tx
+                .select()
+                .from(bookingRequestsTable)
+                .where(eq(bookingRequestsTable.preferredDate, d.preferredDate)),
+        ]);
+
+        const availability = calculateAvailableSlots({
+          date: d.preferredDate,
+          durationMinutes: totalDuration,
+          settings,
+          blockedTimes,
+          existingBookings,
+        });
+
+        const matchedSlot = availability.slots.find(
+          (s) => s.startTime === startTime,
+        );
+        if (!matchedSlot) {
+          return {
+            kind: "conflict" as const,
+            error:
+              availability.reason ||
+              "That appointment time is no longer available. Please select another time.",
+          };
+        }
+
+        startTime = matchedSlot.startTime;
+        endTime = matchedSlot.endTime;
+        startAt = new Date(matchedSlot.startAtIso);
+        endAt = new Date(matchedSlot.endAtIso);
+        preferredTimeWindow = formatTimeLabel(matchedSlot.startTime);
+      }
+
+      const initialStatus = settings.autoConfirmBookings
+        ? "confirmed"
+        : "pending";
+      const bookingReference = generateBookingReference(d.preferredDate);
+      const managementToken = generateManagementToken();
+
+      const [created] = await tx
+        .insert(bookingRequestsTable)
+        .values({
+          bookingReference,
+          managementToken,
+          staffId,
+          clientName: d.clientName.trim(),
+          clientEmail: d.clientEmail.trim(),
+          clientPhone: d.clientPhone?.trim() || null,
+          serviceId: serviceRow?.id ?? null,
+          serviceCategory: serviceRow?.category ?? d.serviceCategory,
+          serviceName: serviceRow?.name ?? d.serviceName,
+          selectedAddons,
+          preferredDate: d.preferredDate,
+          preferredTimeWindow,
+          startTime,
+          endTime,
+          startAt,
+          endAt,
+          durationMinutes: totalDuration,
+          bufferMinutes: settings.bufferMinutes ?? 15,
+          totalPriceAmount,
+          currency: serviceRow?.currency || currency,
+          priceLabel,
+          depositRequired: settings.depositRequired,
+          depositAmount,
+          policyAccepted: Boolean(d.policyAccepted),
+          policyAcceptedAt: d.policyAccepted ? new Date() : null,
+          paymentStatus: settings.depositRequired ? "unpaid" : "not_required",
+          notes: d.notes?.trim() || null,
+          status: initialStatus,
+        })
+        .returning();
+
+      return { kind: "ok" as const, created };
+    });
+
+    if (txResult.kind === "bad_request") {
+      res.status(400).json({ error: txResult.error });
+      return;
+    }
+    if (txResult.kind === "conflict") {
+      res.status(409).json({ error: txResult.error });
+      return;
+    }
+
+    const origin = `${req.protocol}://${req.get("host")}`;
+    const managementUrl = `${origin}/booking/${txResult.created.managementToken}`;
+    const emailResult = await sendBookingConfirmationEmail({
+      booking: txResult.created,
+      settings,
+      managementUrl,
+    });
+
+    res
+      .status(201)
+      .json(
+        CreateBookingResponse.parse(
+          formatBooking(txResult.created, emailResult.sent),
+        ),
+      );
+  } catch (err: unknown) {
+    const pgCode = (err as { code?: string })?.code;
+    if (pgCode === "23P01") {
+      res.status(409).json({
+        error:
+          "That appointment slot was just reserved. Please select another available time.",
+      });
+      return;
+    }
     req.log.error({ err }, "Error creating booking request");
     res.status(500).json({ error: "Failed to submit booking request" });
   }
 });
 
-router.patch("/bookings/:id", requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const paramsParsed = UpdateBookingParams.safeParse(req.params);
-    const bodyParsed = UpdateBookingBody.safeParse(req.body);
-    if (!paramsParsed.success || !bodyParsed.success) {
-      res.status(400).json({ error: "Invalid booking update" });
-      return;
+router.patch(
+  "/bookings/:id",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const paramsParsed = UpdateBookingParams.safeParse(req.params);
+      const bodyParsed = UpdateBookingBody.safeParse(req.body);
+      if (!paramsParsed.success || !bodyParsed.success) {
+        res.status(400).json({ error: "Invalid booking update" });
+        return;
+      }
+
+      const d = bodyParsed.data;
+      if (
+        d.status !== undefined &&
+        !(ALL_BOOKING_STATUSES as readonly string[]).includes(d.status)
+      ) {
+        res.status(400).json({ error: "Invalid booking status" });
+        return;
+      }
+
+      const [existing] = await db
+        .select()
+        .from(bookingRequestsTable)
+        .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
+        .limit(1);
+
+      if (!existing) {
+        res.status(404).json({ error: "Booking request not found" });
+        return;
+      }
+
+      const patch: Partial<typeof bookingRequestsTable.$inferInsert> = {};
+      if (d.status !== undefined) patch.status = d.status;
+      if (d.adminNotes !== undefined) patch.adminNotes = d.adminNotes;
+      if (d.preferredDate !== undefined) patch.preferredDate = d.preferredDate;
+      if (d.preferredTimeWindow !== undefined)
+        patch.preferredTimeWindow = d.preferredTimeWindow;
+
+      if (d.startTime !== undefined) {
+        const [settings] = await db.select().from(studioSettingsTable).limit(1);
+        const tz = settings?.timezone || "America/Port_of_Spain";
+        const targetDate = d.preferredDate ?? existing.preferredDate;
+        const mins = d.startTime ? parseTimeToMinutes(d.startTime) : null;
+        if (d.startTime && mins != null) {
+          const dur = existing.durationMinutes || 60;
+          const startUtc = zonedDateTimeToUtc(targetDate, d.startTime, tz);
+          const endUtc = new Date(startUtc.getTime() + dur * 60 * 1000);
+          patch.startTime = d.startTime;
+          patch.endTime = minutesToTimeString(mins + dur);
+          patch.startAt = startUtc;
+          patch.endAt = endUtc;
+          patch.preferredTimeWindow = formatTimeLabel(d.startTime);
+        }
+      }
+
+      const [updated] = await db
+        .update(bookingRequestsTable)
+        .set(patch)
+        .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
+        .returning();
+
+      res.json(UpdateBookingResponse.parse(formatBooking(updated)));
+    } catch (err: unknown) {
+      const pgCode = (err as { code?: string })?.code;
+      if (pgCode === "23P01") {
+        res.status(409).json({
+          error: "That appointment time overlaps with another active booking.",
+        });
+        return;
+      }
+      req.log.error({ err }, "Error updating booking request");
+      res.status(500).json({ error: "Failed to update booking request" });
     }
+  },
+);
 
-    const [updated] = await db
-      .update(bookingRequestsTable)
-      .set(bodyParsed.data)
-      .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
-      .returning();
+router.delete(
+  "/bookings/:id",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const paramsParsed = DeleteBookingParams.safeParse(req.params);
+      if (!paramsParsed.success) {
+        res.status(400).json({ error: "Invalid booking ID" });
+        return;
+      }
 
-    if (!updated) {
-      res.status(404).json({ error: "Booking request not found" });
-      return;
+      const [deleted] = await db
+        .delete(bookingRequestsTable)
+        .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
+        .returning();
+
+      if (!deleted) {
+        res.status(404).json({ error: "Booking request not found" });
+        return;
+      }
+
+      res.json(DeleteBookingResponse.parse({ deleted: true, id: deleted.id }));
+    } catch (err) {
+      req.log.error({ err }, "Error deleting booking request");
+      res.status(500).json({ error: "Failed to delete booking request" });
     }
-
-    res.json(UpdateBookingResponse.parse(formatBooking(updated)));
-  } catch (err) {
-    req.log.error({ err }, "Error updating booking request");
-    res.status(500).json({ error: "Failed to update booking request" });
-  }
-});
-
-router.delete("/bookings/:id", requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const paramsParsed = DeleteBookingParams.safeParse(req.params);
-    if (!paramsParsed.success) {
-      res.status(400).json({ error: "Invalid booking ID" });
-      return;
-    }
-
-    const [deleted] = await db
-      .delete(bookingRequestsTable)
-      .where(eq(bookingRequestsTable.id, paramsParsed.data.id))
-      .returning();
-
-    if (!deleted) {
-      res.status(404).json({ error: "Booking request not found" });
-      return;
-    }
-
-    res.json(DeleteBookingResponse.parse({ deleted: true, id: deleted.id }));
-  } catch (err) {
-    req.log.error({ err }, "Error deleting booking request");
-    res.status(500).json({ error: "Failed to delete booking request" });
-  }
-});
+  },
+);
 
 export default router;

@@ -39,6 +39,14 @@ export interface BusinessHourEntry {
   note?: string | null;
 }
 
+export interface DailyBreakEntry {
+  day: string;
+  startTime: string;
+  endTime: string;
+  /** @nullable */
+  label?: string | null;
+}
+
 export interface StudioSettings {
   id: number;
   studioName: string;
@@ -63,7 +71,29 @@ export interface StudioSettings {
   /** @nullable */
   privacyPolicyNote?: string | null;
   defaultCurrency: string;
+  timezone: string;
+  onlineBookingsEnabled: boolean;
+  autoConfirmBookings: boolean;
+  allowCancellationRequests: boolean;
+  allowRescheduleRequests: boolean;
+  emailRemindersEnabled: boolean;
+  depositRequired: boolean;
+  /** @nullable */
+  depositPercentage?: number | null;
+  /** @nullable */
+  depositFixedAmount?: number | null;
+  /** @nullable */
+  depositInstructions?: string | null;
+  bufferMinutes: number;
+  slotIntervalMinutes: number;
+  minBookingNoticeHours: number;
+  cancellationWindowHours: number;
+  maxAdvanceBookingDays: number;
+  /** @nullable */
+  paymentGatewayProvider?: string | null;
+  onlinePaymentsEnabled: boolean;
   businessHours: BusinessHourEntry[];
+  dailyBreaks: DailyBreakEntry[];
   updatedAt: string;
 }
 
@@ -93,7 +123,30 @@ export interface StudioSettingsUpdate {
   privacyPolicyNote?: string | null;
   /** @minLength 1 */
   defaultCurrency?: string;
+  /** @minLength 1 */
+  timezone?: string;
+  onlineBookingsEnabled?: boolean;
+  autoConfirmBookings?: boolean;
+  allowCancellationRequests?: boolean;
+  allowRescheduleRequests?: boolean;
+  emailRemindersEnabled?: boolean;
+  depositRequired?: boolean;
+  /** @nullable */
+  depositPercentage?: number | null;
+  /** @nullable */
+  depositFixedAmount?: number | null;
+  /** @nullable */
+  depositInstructions?: string | null;
+  bufferMinutes?: number;
+  slotIntervalMinutes?: number;
+  minBookingNoticeHours?: number;
+  cancellationWindowHours?: number;
+  maxAdvanceBookingDays?: number;
+  /** @nullable */
+  paymentGatewayProvider?: string | null;
+  onlinePaymentsEnabled?: boolean;
   businessHours?: BusinessHourEntry[];
+  dailyBreaks?: DailyBreakEntry[];
 }
 
 export interface ServiceCategory {
@@ -341,8 +394,82 @@ export interface ReviewUpdate {
   isPublished?: boolean;
 }
 
+export interface StaffMember {
+  id: number;
+  name: string;
+  /** @nullable */
+  title?: string | null;
+  isDefault: boolean;
+  isActive: boolean;
+}
+
+export interface BlockedTime {
+  id: number;
+  /** @nullable */
+  staffId?: number | null;
+  date: string;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  /** @nullable */
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface BlockedTimeInput {
+  /** @nullable */
+  staffId?: number | null;
+  /** @minLength 1 */
+  date: string;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  /** @nullable */
+  reason?: string | null;
+}
+
+export interface AvailableSlot {
+  startTime: string;
+  endTime: string;
+  startAtIso: string;
+  endAtIso: string;
+  label: string;
+}
+
+export interface BookingAvailabilityResponse {
+  date: string;
+  timezone: string;
+  onlineBookingsEnabled: boolean;
+  available: boolean;
+  /** @nullable */
+  reason?: string | null;
+  slots: AvailableSlot[];
+}
+
+export interface BookingCancelInput {
+  /** @nullable */
+  reason?: string | null;
+}
+
+export interface BookingRescheduleInput {
+  /** @minLength 1 */
+  preferredDate: string;
+  /** @minLength 1 */
+  startTime: string;
+  /** @nullable */
+  reason?: string | null;
+}
+
 export interface BookingRequest {
   id: number;
+  /** @nullable */
+  bookingReference?: string | null;
+  /** @nullable */
+  managementToken?: string | null;
+  /** @nullable */
+  staffId?: number | null;
   clientName: string;
   clientEmail: string;
   /** @nullable */
@@ -351,17 +478,64 @@ export interface BookingRequest {
   serviceId?: number | null;
   serviceCategory: string;
   serviceName: string;
+  selectedAddons: ServiceAddon[];
   preferredDate: string;
   preferredTimeWindow: string;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  /** @nullable */
+  startAt?: string | null;
+  /** @nullable */
+  endAt?: string | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+  bufferMinutes: number;
+  /** @nullable */
+  totalPriceAmount?: number | null;
+  currency: string;
+  /** @nullable */
+  priceLabel?: string | null;
+  depositRequired: boolean;
+  /** @nullable */
+  depositAmount?: number | null;
+  policyAccepted: boolean;
+  paymentStatus: string;
+  /** @nullable */
+  rescheduleRequestedDate?: string | null;
+  /** @nullable */
+  rescheduleRequestedTime?: string | null;
+  /** @nullable */
+  rescheduleReason?: string | null;
+  /** @nullable */
+  cancellationReason?: string | null;
   /** @nullable */
   notes?: string | null;
   status: string;
   /** @nullable */
   adminNotes?: string | null;
+  emailSent?: boolean;
   createdAt: string;
 }
 
+export interface ManagedBookingResponse {
+  booking: BookingRequest;
+  timezone: string;
+  canCancel: boolean;
+  /** @nullable */
+  cancelBlockedReason?: string | null;
+  canReschedule: boolean;
+  /** @nullable */
+  rescheduleBlockedReason?: string | null;
+  cancellationWindowHours: number;
+  /** @nullable */
+  depositInstructions?: string | null;
+}
+
 export interface BookingInput {
+  /** @nullable */
+  staffId?: number | null;
   /** @minLength 1 */
   clientName: string;
   clientEmail: string;
@@ -373,10 +547,14 @@ export interface BookingInput {
   serviceCategory: string;
   /** @minLength 1 */
   serviceName: string;
+  selectedAddons?: ServiceAddon[];
   /** @minLength 1 */
   preferredDate: string;
   /** @minLength 1 */
   preferredTimeWindow: string;
+  /** @nullable */
+  startTime?: string | null;
+  policyAccepted?: boolean;
   /** @nullable */
   notes?: string | null;
 }
@@ -387,6 +565,8 @@ export interface BookingUpdate {
   adminNotes?: string | null;
   preferredDate?: string;
   preferredTimeWindow?: string;
+  /** @nullable */
+  startTime?: string | null;
 }
 
 export interface ContactInquiry {
@@ -502,6 +682,13 @@ export type ListGalleryItemsParams = {
 
 export type ListReviewsParams = {
   includeUnpublished?: boolean;
+};
+
+export type GetBookingAvailabilityParams = {
+  date: string;
+  serviceId?: number;
+  durationMinutes?: number;
+  staffId?: number;
 };
 
 export type ListBookingsParams = {

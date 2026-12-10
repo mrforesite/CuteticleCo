@@ -582,6 +582,217 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /bookings/availability:
+    get:
+      operationId: getBookingAvailability
+      tags: [bookings]
+      summary: Calculate genuinely available appointment times for a given date and duration
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: serviceId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: durationMinutes
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: staffId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Available appointment slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingAvailabilityResponse"
+        "400":
+          description: Invalid date or duration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /bookings/manage/{token}:
+    get:
+      operationId: getManagedBooking
+      tags: [bookings]
+      summary: Securely view an appointment using its signed management token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Appointment details and self-service permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingResponse"
+        "404":
+          description: Appointment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /bookings/manage/{token}/cancel:
+    post:
+      operationId: cancelManagedBooking
+      tags: [bookings]
+      summary: Cancel an appointment through its secure management link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingCancelInput"
+      responses:
+        "200":
+          description: Cancelled appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingResponse"
+        "400":
+          description: Cancellation not permitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Appointment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /bookings/manage/{token}/reschedule:
+    post:
+      operationId: rescheduleManagedBooking
+      tags: [bookings]
+      summary: Request or apply a reschedule through a secure management link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRescheduleInput"
+      responses:
+        "200":
+          description: Rescheduled appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingResponse"
+        "400":
+          description: Reschedule not permitted or invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Time slot is no longer available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /blocked-times:
+    get:
+      operationId: listBlockedTimes
+      tags: [bookings]
+      summary: List blocked dates and time-off windows
+      responses:
+        "200":
+          description: List of blocked times
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlockedTime"
+    post:
+      operationId: createBlockedTime
+      tags: [bookings]
+      summary: Block a date or time window (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockedTimeInput"
+      responses:
+        "201":
+          description: Created blocked time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockedTime"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /blocked-times/{id}:
+    delete:
+      operationId: deleteBlockedTime
+      tags: [bookings]
+      summary: Delete a blocked date or time window (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteConfirmation"
+
+  /staff:
+    get:
+      operationId: listStaffMembers
+      tags: [bookings]
+      summary: List active beauty professionals
+      responses:
+        "200":
+          description: List of staff members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StaffMember"
+
   /bookings:
     get:
       operationId: listBookings
@@ -1046,9 +1257,43 @@ components:
         note:
           type: ["string", "null"]
 
+    DailyBreakEntry:
+      type: object
+      required: [day, startTime, endTime]
+      properties:
+        day:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        label:
+          type: ["string", "null"]
+
     StudioSettings:
       type: object
-      required: [id, studioName, founderName, instagramUrl, defaultCurrency, businessHours, updatedAt]
+      required:
+        - id
+        - studioName
+        - founderName
+        - instagramUrl
+        - defaultCurrency
+        - timezone
+        - onlineBookingsEnabled
+        - autoConfirmBookings
+        - allowCancellationRequests
+        - allowRescheduleRequests
+        - emailRemindersEnabled
+        - depositRequired
+        - bufferMinutes
+        - slotIntervalMinutes
+        - minBookingNoticeHours
+        - cancellationWindowHours
+        - maxAdvanceBookingDays
+        - onlinePaymentsEnabled
+        - businessHours
+        - dailyBreaks
+        - updatedAt
       properties:
         id:
           type: integer
@@ -1078,10 +1323,48 @@ components:
           type: ["string", "null"]
         defaultCurrency:
           type: string
+        timezone:
+          type: string
+        onlineBookingsEnabled:
+          type: boolean
+        autoConfirmBookings:
+          type: boolean
+        allowCancellationRequests:
+          type: boolean
+        allowRescheduleRequests:
+          type: boolean
+        emailRemindersEnabled:
+          type: boolean
+        depositRequired:
+          type: boolean
+        depositPercentage:
+          type: ["integer", "null"]
+        depositFixedAmount:
+          type: ["number", "null"]
+        depositInstructions:
+          type: ["string", "null"]
+        bufferMinutes:
+          type: integer
+        slotIntervalMinutes:
+          type: integer
+        minBookingNoticeHours:
+          type: integer
+        cancellationWindowHours:
+          type: integer
+        maxAdvanceBookingDays:
+          type: integer
+        paymentGatewayProvider:
+          type: ["string", "null"]
+        onlinePaymentsEnabled:
+          type: boolean
         businessHours:
           type: array
           items:
             $ref: "#/components/schemas/BusinessHourEntry"
+        dailyBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyBreakEntry"
         updatedAt:
           type: string
 
@@ -1117,10 +1400,49 @@ components:
         defaultCurrency:
           type: string
           minLength: 1
+        timezone:
+          type: string
+          minLength: 1
+        onlineBookingsEnabled:
+          type: boolean
+        autoConfirmBookings:
+          type: boolean
+        allowCancellationRequests:
+          type: boolean
+        allowRescheduleRequests:
+          type: boolean
+        emailRemindersEnabled:
+          type: boolean
+        depositRequired:
+          type: boolean
+        depositPercentage:
+          type: ["integer", "null"]
+        depositFixedAmount:
+          type: ["number", "null"]
+        depositInstructions:
+          type: ["string", "null"]
+        bufferMinutes:
+          type: integer
+        slotIntervalMinutes:
+          type: integer
+        minBookingNoticeHours:
+          type: integer
+        cancellationWindowHours:
+          type: integer
+        maxAdvanceBookingDays:
+          type: integer
+        paymentGatewayProvider:
+          type: ["string", "null"]
+        onlinePaymentsEnabled:
+          type: boolean
         businessHours:
           type: array
           items:
             $ref: "#/components/schemas/BusinessHourEntry"
+        dailyBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyBreakEntry"
 
     ServiceCategory:
       type: object
@@ -1493,12 +1815,136 @@ components:
         isPublished:
           type: boolean
 
-    BookingRequest:
+    StaffMember:
       type: object
-      required: [id, clientName, clientEmail, serviceCategory, serviceName, preferredDate, preferredTimeWindow, status, createdAt]
+      required: [id, name, isDefault, isActive]
       properties:
         id:
           type: integer
+        name:
+          type: string
+        title:
+          type: ["string", "null"]
+        isDefault:
+          type: boolean
+        isActive:
+          type: boolean
+
+    BlockedTime:
+      type: object
+      required: [id, date, createdAt]
+      properties:
+        id:
+          type: integer
+        staffId:
+          type: ["integer", "null"]
+        date:
+          type: string
+        startTime:
+          type: ["string", "null"]
+        endTime:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BlockedTimeInput:
+      type: object
+      required: [date]
+      properties:
+        staffId:
+          type: ["integer", "null"]
+        date:
+          type: string
+          minLength: 1
+        startTime:
+          type: ["string", "null"]
+        endTime:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+
+    AvailableSlot:
+      type: object
+      required: [startTime, endTime, startAtIso, endAtIso, label]
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        startAtIso:
+          type: string
+        endAtIso:
+          type: string
+        label:
+          type: string
+
+    BookingAvailabilityResponse:
+      type: object
+      required: [date, timezone, onlineBookingsEnabled, available, slots]
+      properties:
+        date:
+          type: string
+        timezone:
+          type: string
+        onlineBookingsEnabled:
+          type: boolean
+        available:
+          type: boolean
+        reason:
+          type: ["string", "null"]
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailableSlot"
+
+    BookingCancelInput:
+      type: object
+      properties:
+        reason:
+          type: ["string", "null"]
+
+    BookingRescheduleInput:
+      type: object
+      required: [preferredDate, startTime]
+      properties:
+        preferredDate:
+          type: string
+          minLength: 1
+        startTime:
+          type: string
+          minLength: 1
+        reason:
+          type: ["string", "null"]
+
+    BookingRequest:
+      type: object
+      required:
+        - id
+        - clientName
+        - clientEmail
+        - serviceCategory
+        - serviceName
+        - selectedAddons
+        - preferredDate
+        - preferredTimeWindow
+        - bufferMinutes
+        - currency
+        - depositRequired
+        - policyAccepted
+        - paymentStatus
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        bookingReference:
+          type: ["string", "null"]
+        managementToken:
+          type: ["string", "null"]
+        staffId:
+          type: ["integer", "null"]
         clientName:
           type: string
         clientEmail:
@@ -1511,23 +1957,91 @@ components:
           type: string
         serviceName:
           type: string
+        selectedAddons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAddon"
         preferredDate:
           type: string
         preferredTimeWindow:
           type: string
+        startTime:
+          type: ["string", "null"]
+        endTime:
+          type: ["string", "null"]
+        startAt:
+          type: ["string", "null"]
+        endAt:
+          type: ["string", "null"]
+        durationMinutes:
+          type: ["integer", "null"]
+        bufferMinutes:
+          type: integer
+        totalPriceAmount:
+          type: ["number", "null"]
+        currency:
+          type: string
+        priceLabel:
+          type: ["string", "null"]
+        depositRequired:
+          type: boolean
+        depositAmount:
+          type: ["number", "null"]
+        policyAccepted:
+          type: boolean
+        paymentStatus:
+          type: string
+        rescheduleRequestedDate:
+          type: ["string", "null"]
+        rescheduleRequestedTime:
+          type: ["string", "null"]
+        rescheduleReason:
+          type: ["string", "null"]
+        cancellationReason:
+          type: ["string", "null"]
         notes:
           type: ["string", "null"]
         status:
           type: string
         adminNotes:
           type: ["string", "null"]
+        emailSent:
+          type: boolean
         createdAt:
           type: string
+
+    ManagedBookingResponse:
+      type: object
+      required:
+        - booking
+        - timezone
+        - canCancel
+        - canReschedule
+        - cancellationWindowHours
+      properties:
+        booking:
+          $ref: "#/components/schemas/BookingRequest"
+        timezone:
+          type: string
+        canCancel:
+          type: boolean
+        cancelBlockedReason:
+          type: ["string", "null"]
+        canReschedule:
+          type: boolean
+        rescheduleBlockedReason:
+          type: ["string", "null"]
+        cancellationWindowHours:
+          type: integer
+        depositInstructions:
+          type: ["string", "null"]
 
     BookingInput:
       type: object
       required: [clientName, clientEmail, serviceCategory, serviceName, preferredDate, preferredTimeWindow]
       properties:
+        staffId:
+          type: ["integer", "null"]
         clientName:
           type: string
           minLength: 1
@@ -1544,12 +2058,20 @@ components:
         serviceName:
           type: string
           minLength: 1
+        selectedAddons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAddon"
         preferredDate:
           type: string
           minLength: 1
         preferredTimeWindow:
           type: string
           minLength: 1
+        startTime:
+          type: ["string", "null"]
+        policyAccepted:
+          type: boolean
         notes:
           type: ["string", "null"]
 
@@ -1564,6 +2086,8 @@ components:
           type: string
         preferredTimeWindow:
           type: string
+        startTime:
+          type: ["string", "null"]
 
     ContactInquiry:
       type: object

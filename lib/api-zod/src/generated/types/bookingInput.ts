@@ -5,8 +5,11 @@
  * The Cuteticle Co. Studio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ServiceAddon } from './serviceAddon';
 
 export interface BookingInput {
+  /** @nullable */
+  staffId?: number | null;
   /** @minLength 1 */
   clientName: string;
   clientEmail: string;
@@ -18,10 +21,14 @@ export interface BookingInput {
   serviceCategory: string;
   /** @minLength 1 */
   serviceName: string;
+  selectedAddons?: ServiceAddon[];
   /** @minLength 1 */
   preferredDate: string;
   /** @minLength 1 */
   preferredTimeWindow: string;
+  /** @nullable */
+  startTime?: string | null;
+  policyAccepted?: boolean;
   /** @nullable */
   notes?: string | null;
 }

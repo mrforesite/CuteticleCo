@@ -83,7 +83,7 @@ router.get("/admin/summary", requireAdmin, async (req: Request, res: Response) =
           hasPricing,
           hasReviews,
         },
-        recentBookings: bookings.slice(0, 5).map(formatBooking),
+        recentBookings: bookings.slice(0, 5).map((b) => formatBooking(b)),
         recentInquiries: inquiries.slice(0, 5).map(formatInquiry),
       }),
     );

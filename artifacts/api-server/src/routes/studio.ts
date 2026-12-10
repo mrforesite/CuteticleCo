@@ -6,12 +6,16 @@ import {
 import { db, studioSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
+import { getPaymentGateway } from "../lib/paymentGateway";
 import { ensureDefaultStudioData } from "../lib/seedStudio";
 import { requireAdmin } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-function formatStudioSettings(row: typeof studioSettingsTable.$inferSelect) {
+export function formatStudioSettings(row: typeof studioSettingsTable.$inferSelect) {
+  const gateway = getPaymentGateway(row.paymentGatewayProvider);
+  const canEnablePayments = Boolean(gateway && gateway.isConfigured());
+
   return {
     id: row.id,
     studioName: row.studioName,
@@ -27,7 +31,25 @@ function formatStudioSettings(row: typeof studioSettingsTable.$inferSelect) {
     bookingPolicyNote: row.bookingPolicyNote ?? null,
     privacyPolicyNote: row.privacyPolicyNote ?? null,
     defaultCurrency: row.defaultCurrency || "TTD",
+    timezone: row.timezone || "America/Port_of_Spain",
+    onlineBookingsEnabled: row.onlineBookingsEnabled,
+    autoConfirmBookings: row.autoConfirmBookings,
+    allowCancellationRequests: row.allowCancellationRequests,
+    allowRescheduleRequests: row.allowRescheduleRequests,
+    emailRemindersEnabled: row.emailRemindersEnabled,
+    depositRequired: row.depositRequired,
+    depositPercentage: row.depositPercentage ?? null,
+    depositFixedAmount: row.depositFixedAmount ?? null,
+    depositInstructions: row.depositInstructions ?? null,
+    bufferMinutes: row.bufferMinutes,
+    slotIntervalMinutes: row.slotIntervalMinutes,
+    minBookingNoticeHours: row.minBookingNoticeHours,
+    cancellationWindowHours: row.cancellationWindowHours,
+    maxAdvanceBookingDays: row.maxAdvanceBookingDays,
+    paymentGatewayProvider: row.paymentGatewayProvider ?? null,
+    onlinePaymentsEnabled: canEnablePayments ? row.onlinePaymentsEnabled : false,
     businessHours: Array.isArray(row.businessHours) ? row.businessHours : [],
+    dailyBreaks: Array.isArray(row.dailyBreaks) ? row.dailyBreaks : [],
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -55,9 +77,7 @@ router.patch(
     try {
       const parsed = UpdateStudioSettingsBody.safeParse(req.body);
       if (!parsed.success) {
-        res
-          .status(400)
-          .json({ error: "Invalid studio settings payload" });
+        res.status(400).json({ error: "Invalid studio settings payload" });
         return;
       }
 
@@ -88,7 +108,57 @@ router.patch(
       if (data.privacyPolicyNote !== undefined)
         updatePayload.privacyPolicyNote = data.privacyPolicyNote;
       if (data.defaultCurrency !== undefined)
-        updatePayload.defaultCurrency = data.defaultCurrency.trim().toUpperCase() || "TTD";
+        updatePayload.defaultCurrency =
+          data.defaultCurrency.trim().toUpperCase() || "TTD";
+      if (data.timezone !== undefined)
+        updatePayload.timezone = data.timezone.trim() || "America/Port_of_Spain";
+      if (data.onlineBookingsEnabled !== undefined)
+        updatePayload.onlineBookingsEnabled = data.onlineBookingsEnabled;
+      if (data.autoConfirmBookings !== undefined)
+        updatePayload.autoConfirmBookings = data.autoConfirmBookings;
+      if (data.allowCancellationRequests !== undefined)
+        updatePayload.allowCancellationRequests = data.allowCancellationRequests;
+      if (data.allowRescheduleRequests !== undefined)
+        updatePayload.allowRescheduleRequests = data.allowRescheduleRequests;
+      if (data.emailRemindersEnabled !== undefined)
+        updatePayload.emailRemindersEnabled = data.emailRemindersEnabled;
+      if (data.depositRequired !== undefined)
+        updatePayload.depositRequired = data.depositRequired;
+      if (data.depositPercentage !== undefined)
+        updatePayload.depositPercentage = data.depositPercentage;
+      if (data.depositFixedAmount !== undefined)
+        updatePayload.depositFixedAmount = data.depositFixedAmount;
+      if (data.depositInstructions !== undefined)
+        updatePayload.depositInstructions = data.depositInstructions;
+      if (data.bufferMinutes !== undefined)
+        updatePayload.bufferMinutes = Math.max(0, data.bufferMinutes);
+      if (data.slotIntervalMinutes !== undefined)
+        updatePayload.slotIntervalMinutes = Math.max(10, data.slotIntervalMinutes);
+      if (data.minBookingNoticeHours !== undefined)
+        updatePayload.minBookingNoticeHours = Math.max(0, data.minBookingNoticeHours);
+      if (data.cancellationWindowHours !== undefined)
+        updatePayload.cancellationWindowHours = Math.max(
+          0,
+          data.cancellationWindowHours,
+        );
+      if (data.maxAdvanceBookingDays !== undefined)
+        updatePayload.maxAdvanceBookingDays = Math.max(
+          1,
+          data.maxAdvanceBookingDays,
+        );
+      if (data.paymentGatewayProvider !== undefined)
+        updatePayload.paymentGatewayProvider = data.paymentGatewayProvider;
+
+      // Never allow enabling online payments unless merchant credentials are configured
+      if (data.onlinePaymentsEnabled !== undefined) {
+        const provider =
+          data.paymentGatewayProvider ?? current.paymentGatewayProvider;
+        const gateway = getPaymentGateway(provider);
+        updatePayload.onlinePaymentsEnabled = Boolean(
+          data.onlinePaymentsEnabled && gateway && gateway.isConfigured(),
+        );
+      }
+
       if (data.businessHours !== undefined) {
         updatePayload.businessHours = data.businessHours.map((h) => ({
           day: h.day,
@@ -96,6 +166,15 @@ router.patch(
           closeTime: h.closeTime ?? null,
           isClosed: h.isClosed,
           note: h.note ?? null,
+        }));
+      }
+
+      if (data.dailyBreaks !== undefined) {
+        updatePayload.dailyBreaks = data.dailyBreaks.map((b) => ({
+          day: b.day,
+          startTime: b.startTime,
+          endTime: b.endTime,
+          label: b.label ?? null,
         }));
       }
 

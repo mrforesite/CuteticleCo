@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { BusinessHourEntry } from './businessHourEntry';
+import type { DailyBreakEntry } from './dailyBreakEntry';
 
 export interface StudioSettingsUpdate {
   /** @minLength 1 */
@@ -33,5 +34,28 @@ export interface StudioSettingsUpdate {
   privacyPolicyNote?: string | null;
   /** @minLength 1 */
   defaultCurrency?: string;
+  /** @minLength 1 */
+  timezone?: string;
+  onlineBookingsEnabled?: boolean;
+  autoConfirmBookings?: boolean;
+  allowCancellationRequests?: boolean;
+  allowRescheduleRequests?: boolean;
+  emailRemindersEnabled?: boolean;
+  depositRequired?: boolean;
+  /** @nullable */
+  depositPercentage?: number | null;
+  /** @nullable */
+  depositFixedAmount?: number | null;
+  /** @nullable */
+  depositInstructions?: string | null;
+  bufferMinutes?: number;
+  slotIntervalMinutes?: number;
+  minBookingNoticeHours?: number;
+  cancellationWindowHours?: number;
+  maxAdvanceBookingDays?: number;
+  /** @nullable */
+  paymentGatewayProvider?: string | null;
+  onlinePaymentsEnabled?: boolean;
   businessHours?: BusinessHourEntry[];
+  dailyBreaks?: DailyBreakEntry[];
 }

@@ -5,9 +5,16 @@
  * The Cuteticle Co. Studio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ServiceAddon } from './serviceAddon';
 
 export interface BookingRequest {
   id: number;
+  /** @nullable */
+  bookingReference?: string | null;
+  /** @nullable */
+  managementToken?: string | null;
+  /** @nullable */
+  staffId?: number | null;
   clientName: string;
   clientEmail: string;
   /** @nullable */
@@ -16,12 +23,43 @@ export interface BookingRequest {
   serviceId?: number | null;
   serviceCategory: string;
   serviceName: string;
+  selectedAddons: ServiceAddon[];
   preferredDate: string;
   preferredTimeWindow: string;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  /** @nullable */
+  startAt?: string | null;
+  /** @nullable */
+  endAt?: string | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+  bufferMinutes: number;
+  /** @nullable */
+  totalPriceAmount?: number | null;
+  currency: string;
+  /** @nullable */
+  priceLabel?: string | null;
+  depositRequired: boolean;
+  /** @nullable */
+  depositAmount?: number | null;
+  policyAccepted: boolean;
+  paymentStatus: string;
+  /** @nullable */
+  rescheduleRequestedDate?: string | null;
+  /** @nullable */
+  rescheduleRequestedTime?: string | null;
+  /** @nullable */
+  rescheduleReason?: string | null;
+  /** @nullable */
+  cancellationReason?: string | null;
   /** @nullable */
   notes?: string | null;
   status: string;
   /** @nullable */
   adminNotes?: string | null;
+  emailSent?: boolean;
   createdAt: string;
 }

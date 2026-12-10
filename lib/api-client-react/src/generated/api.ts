@@ -27,8 +27,13 @@ import type {
 import type {
   AdminSummary,
   AuthStatus,
+  BlockedTime,
+  BlockedTimeInput,
+  BookingAvailabilityResponse,
+  BookingCancelInput,
   BookingInput,
   BookingRequest,
+  BookingRescheduleInput,
   BookingUpdate,
   ClientReview,
   ContactInquiry,
@@ -37,6 +42,7 @@ import type {
   GalleryItem,
   GalleryItemInput,
   GalleryItemUpdate,
+  GetBookingAvailabilityParams,
   HealthStatus,
   InquiryInput,
   InquiryUpdate,
@@ -50,6 +56,7 @@ import type {
   ListReviewsParams,
   ListServiceCategoriesParams,
   ListServicesParams,
+  ManagedBookingResponse,
   ReviewInput,
   ReviewUpdate,
   ServiceCategory,
@@ -58,6 +65,7 @@ import type {
   ServiceInput,
   ServiceReorderInput,
   ServiceUpdate,
+  StaffMember,
   StudioService,
   StudioSettings,
   StudioSettingsUpdate,
@@ -2044,6 +2052,707 @@ export const useDeleteReview = <TError = ErrorType<ErrorEnvelope>,
       > => {
       return useMutation(getDeleteReviewMutationOptions(options), queryClient);
     }
+
+export const getGetBookingAvailabilityUrl = (params: GetBookingAvailabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/bookings/availability?${stringifiedParams}` : `/api/bookings/availability`
+}
+
+/**
+ * @summary Calculate genuinely available appointment times for a given date and duration
+ */
+export const getBookingAvailability = async (params: GetBookingAvailabilityParams, options?: Parameters<typeof customFetch>[1]): Promise<BookingAvailabilityResponse> => {
+
+  return customFetch<BookingAvailabilityResponse>(getGetBookingAvailabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBookingAvailabilityQueryKey = (params?: GetBookingAvailabilityParams,) => {
+    return [
+    `/api/bookings/availability`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetBookingAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof getBookingAvailability>>, TError = ErrorType<ErrorEnvelope>>(params: GetBookingAvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBookingAvailabilityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookingAvailability>>> = ({ signal }) => getBookingAvailability(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBookingAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof getBookingAvailability>>>
+export type GetBookingAvailabilityQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary Calculate genuinely available appointment times for a given date and duration */
+export function useGetBookingAvailability<TData = Awaited<ReturnType<typeof getBookingAvailability>>, TError = ErrorType<ErrorEnvelope>>(
+ params: GetBookingAvailabilityParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingAvailability>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingAvailability>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Calculate genuinely available appointment times for a given date and duration */
+export function useGetBookingAvailability<TData = Awaited<ReturnType<typeof getBookingAvailability>>, TError = ErrorType<ErrorEnvelope>>(
+ params: GetBookingAvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingAvailability>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingAvailability>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Calculate genuinely available appointment times for a given date and duration */
+export function useGetBookingAvailability<TData = Awaited<ReturnType<typeof getBookingAvailability>>, TError = ErrorType<ErrorEnvelope>>(
+ params: GetBookingAvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Calculate genuinely available appointment times for a given date and duration */
+export function useGetBookingAvailability<TData = Awaited<ReturnType<typeof getBookingAvailability>>, TError = ErrorType<ErrorEnvelope>>(
+ params: GetBookingAvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingAvailability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBookingAvailabilityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetManagedBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/bookings/manage/${token}`
+}
+
+/**
+ * @summary Securely view an appointment using its signed management token
+ */
+export const getManagedBooking = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<ManagedBookingResponse> => {
+
+  return customFetch<ManagedBookingResponse>(getGetManagedBookingUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetManagedBookingQueryKey = (token: string,) => {
+    return [
+    `/api/bookings/manage/${token}`
+    ] as const;
+    }
+
+
+export const getGetManagedBookingQueryOptions = <TData = Awaited<ReturnType<typeof getManagedBooking>>, TError = ErrorType<ErrorEnvelope>>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetManagedBookingQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getManagedBooking>>> = ({ signal }) => getManagedBooking(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetManagedBookingQueryResult = NonNullable<Awaited<ReturnType<typeof getManagedBooking>>>
+export type GetManagedBookingQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary Securely view an appointment using its signed management token */
+export function useGetManagedBooking<TData = Awaited<ReturnType<typeof getManagedBooking>>, TError = ErrorType<ErrorEnvelope>>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getManagedBooking>>,
+          TError,
+          Awaited<ReturnType<typeof getManagedBooking>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Securely view an appointment using its signed management token */
+export function useGetManagedBooking<TData = Awaited<ReturnType<typeof getManagedBooking>>, TError = ErrorType<ErrorEnvelope>>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getManagedBooking>>,
+          TError,
+          Awaited<ReturnType<typeof getManagedBooking>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Securely view an appointment using its signed management token */
+export function useGetManagedBooking<TData = Awaited<ReturnType<typeof getManagedBooking>>, TError = ErrorType<ErrorEnvelope>>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Securely view an appointment using its signed management token */
+export function useGetManagedBooking<TData = Awaited<ReturnType<typeof getManagedBooking>>, TError = ErrorType<ErrorEnvelope>>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManagedBooking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetManagedBookingQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelManagedBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/bookings/manage/${token}/cancel`
+}
+
+/**
+ * @summary Cancel an appointment through its secure management link
+ */
+export const cancelManagedBooking = async (token: string,
+    bookingCancelInput?: BookingCancelInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedBookingResponse> => {
+
+  return customFetch<ManagedBookingResponse>(getCancelManagedBookingUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bookingCancelInput)
+  }
+);}
+
+
+
+
+
+export const getCancelManagedBookingMutationKey = () => ['cancelManagedBooking'] as const;
+
+export const getCancelManagedBookingMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelManagedBooking>>, TError,CancelManagedBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelManagedBooking>>, TError,CancelManagedBookingMutationVariables, TContext> => {
+
+const mutationKey = getCancelManagedBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelManagedBooking>>, CancelManagedBookingMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  cancelManagedBooking(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelManagedBookingMutationResult = NonNullable<Awaited<ReturnType<typeof cancelManagedBooking>>>
+    export type CancelManagedBookingMutationBody = BodyType<BookingCancelInput> | undefined
+    export type CancelManagedBookingMutationError = ErrorType<ErrorEnvelope>
+    export type CancelManagedBookingMutationVariables = {token: string;data?: BodyType<BookingCancelInput>}
+
+    /** @summary Cancel an appointment through its secure management link */
+export const useCancelManagedBooking = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelManagedBooking>>, TError,CancelManagedBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelManagedBooking>>,
+        TError,
+        CancelManagedBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelManagedBookingMutationOptions(options), queryClient);
+    }
+
+export const getRescheduleManagedBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/bookings/manage/${token}/reschedule`
+}
+
+/**
+ * @summary Request or apply a reschedule through a secure management link
+ */
+export const rescheduleManagedBooking = async (token: string,
+    bookingRescheduleInput: BookingRescheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedBookingResponse> => {
+
+  return customFetch<ManagedBookingResponse>(getRescheduleManagedBookingUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bookingRescheduleInput)
+  }
+);}
+
+
+
+
+
+export const getRescheduleManagedBookingMutationKey = () => ['rescheduleManagedBooking'] as const;
+
+export const getRescheduleManagedBookingMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rescheduleManagedBooking>>, TError,RescheduleManagedBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rescheduleManagedBooking>>, TError,RescheduleManagedBookingMutationVariables, TContext> => {
+
+const mutationKey = getRescheduleManagedBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rescheduleManagedBooking>>, RescheduleManagedBookingMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  rescheduleManagedBooking(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RescheduleManagedBookingMutationResult = NonNullable<Awaited<ReturnType<typeof rescheduleManagedBooking>>>
+    export type RescheduleManagedBookingMutationBody = BodyType<BookingRescheduleInput>
+    export type RescheduleManagedBookingMutationError = ErrorType<ErrorEnvelope>
+    export type RescheduleManagedBookingMutationVariables = {token: string;data: BodyType<BookingRescheduleInput>}
+
+    /** @summary Request or apply a reschedule through a secure management link */
+export const useRescheduleManagedBooking = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rescheduleManagedBooking>>, TError,RescheduleManagedBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rescheduleManagedBooking>>,
+        TError,
+        RescheduleManagedBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRescheduleManagedBookingMutationOptions(options), queryClient);
+    }
+
+export const getListBlockedTimesUrl = () => {
+
+
+
+
+  return `/api/blocked-times`
+}
+
+/**
+ * @summary List blocked dates and time-off windows
+ */
+export const listBlockedTimes = async ( options?: Parameters<typeof customFetch>[1]): Promise<BlockedTime[]> => {
+
+  return customFetch<BlockedTime[]>(getListBlockedTimesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBlockedTimesQueryKey = () => {
+    return [
+    `/api/blocked-times`
+    ] as const;
+    }
+
+
+export const getListBlockedTimesQueryOptions = <TData = Awaited<ReturnType<typeof listBlockedTimes>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBlockedTimesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBlockedTimes>>> = ({ signal }) => listBlockedTimes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListBlockedTimesQueryResult = NonNullable<Awaited<ReturnType<typeof listBlockedTimes>>>
+export type ListBlockedTimesQueryError = ErrorType<unknown>
+
+
+/** @summary List blocked dates and time-off windows */
+export function useListBlockedTimes<TData = Awaited<ReturnType<typeof listBlockedTimes>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBlockedTimes>>,
+          TError,
+          Awaited<ReturnType<typeof listBlockedTimes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List blocked dates and time-off windows */
+export function useListBlockedTimes<TData = Awaited<ReturnType<typeof listBlockedTimes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBlockedTimes>>,
+          TError,
+          Awaited<ReturnType<typeof listBlockedTimes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List blocked dates and time-off windows */
+export function useListBlockedTimes<TData = Awaited<ReturnType<typeof listBlockedTimes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List blocked dates and time-off windows */
+export function useListBlockedTimes<TData = Awaited<ReturnType<typeof listBlockedTimes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBlockedTimes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListBlockedTimesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateBlockedTimeUrl = () => {
+
+
+
+
+  return `/api/blocked-times`
+}
+
+/**
+ * @summary Block a date or time window (admin only)
+ */
+export const createBlockedTime = async (blockedTimeInput: BlockedTimeInput, options?: Parameters<typeof customFetch>[1]): Promise<BlockedTime> => {
+
+  return customFetch<BlockedTime>(getCreateBlockedTimeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(blockedTimeInput)
+  }
+);}
+
+
+
+
+
+export const getCreateBlockedTimeMutationKey = () => ['createBlockedTime'] as const;
+
+export const getCreateBlockedTimeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBlockedTime>>, TError,CreateBlockedTimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createBlockedTime>>, TError,CreateBlockedTimeMutationVariables, TContext> => {
+
+const mutationKey = getCreateBlockedTimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBlockedTime>>, CreateBlockedTimeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createBlockedTime(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateBlockedTimeMutationResult = NonNullable<Awaited<ReturnType<typeof createBlockedTime>>>
+    export type CreateBlockedTimeMutationBody = BodyType<BlockedTimeInput>
+    export type CreateBlockedTimeMutationError = ErrorType<ErrorEnvelope>
+    export type CreateBlockedTimeMutationVariables = {data: BodyType<BlockedTimeInput>}
+
+    /** @summary Block a date or time window (admin only) */
+export const useCreateBlockedTime = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBlockedTime>>, TError,CreateBlockedTimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createBlockedTime>>,
+        TError,
+        CreateBlockedTimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateBlockedTimeMutationOptions(options), queryClient);
+    }
+
+export const getDeleteBlockedTimeUrl = (id: number,) => {
+
+
+
+
+  return `/api/blocked-times/${id}`
+}
+
+/**
+ * @summary Delete a blocked date or time window (admin only)
+ */
+export const deleteBlockedTime = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteConfirmation> => {
+
+  return customFetch<DeleteConfirmation>(getDeleteBlockedTimeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteBlockedTimeMutationKey = () => ['deleteBlockedTime'] as const;
+
+export const getDeleteBlockedTimeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBlockedTime>>, TError,DeleteBlockedTimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteBlockedTime>>, TError,DeleteBlockedTimeMutationVariables, TContext> => {
+
+const mutationKey = getDeleteBlockedTimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBlockedTime>>, DeleteBlockedTimeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteBlockedTime(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteBlockedTimeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBlockedTime>>>
+
+    export type DeleteBlockedTimeMutationError = ErrorType<unknown>
+    export type DeleteBlockedTimeMutationVariables = {id: number}
+
+    /** @summary Delete a blocked date or time window (admin only) */
+export const useDeleteBlockedTime = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBlockedTime>>, TError,DeleteBlockedTimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteBlockedTime>>,
+        TError,
+        DeleteBlockedTimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteBlockedTimeMutationOptions(options), queryClient);
+    }
+
+export const getListStaffMembersUrl = () => {
+
+
+
+
+  return `/api/staff`
+}
+
+/**
+ * @summary List active beauty professionals
+ */
+export const listStaffMembers = async ( options?: Parameters<typeof customFetch>[1]): Promise<StaffMember[]> => {
+
+  return customFetch<StaffMember[]>(getListStaffMembersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStaffMembersQueryKey = () => {
+    return [
+    `/api/staff`
+    ] as const;
+    }
+
+
+export const getListStaffMembersQueryOptions = <TData = Awaited<ReturnType<typeof listStaffMembers>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStaffMembersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStaffMembers>>> = ({ signal }) => listStaffMembers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListStaffMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listStaffMembers>>>
+export type ListStaffMembersQueryError = ErrorType<unknown>
+
+
+/** @summary List active beauty professionals */
+export function useListStaffMembers<TData = Awaited<ReturnType<typeof listStaffMembers>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStaffMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listStaffMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active beauty professionals */
+export function useListStaffMembers<TData = Awaited<ReturnType<typeof listStaffMembers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStaffMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listStaffMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active beauty professionals */
+export function useListStaffMembers<TData = Awaited<ReturnType<typeof listStaffMembers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List active beauty professionals */
+export function useListStaffMembers<TData = Awaited<ReturnType<typeof listStaffMembers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStaffMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListStaffMembersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListBookingsUrl = (params?: ListBookingsParams,) => {
   const normalizedParams = new URLSearchParams();

@@ -1,5 +1,7 @@
 export * from "./adminUsers";
 export * from "./studioSettings";
+export * from "./staffMembers";
+export * from "./blockedTimes";
 export * from "./serviceCategories";
 export * from "./studioServices";
 export * from "./galleryItems";
