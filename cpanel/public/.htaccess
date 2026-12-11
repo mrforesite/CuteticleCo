@@ -1,0 +1,41 @@
+# The Cuteticle Co. — Production Apache .htaccess for HostGator cPanel
+# Serves compiled React SPA + routes /api/* to api.php + blocks sensitive files.
+
+Options -Indexes -MultiViews
+ServerSignature Off
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Block access to hidden files, env configs, git metadata, SQL/shell scripts
+<FilesMatch "(^\.env|^\.git|\.sql$|\.sh$|\.md$|composer\.(json|lock)$|package\.json$)">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Enforce HTTPS in production
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Block hidden directories (.git, .github, etc.)
+  RewriteRule (^|/)\. - [F,L]
+
+  # Route all /api/* requests to the minimal PHP entry point
+  RewriteRule ^api(/.*)?$ api.php [QSA,L]
+
+  # Serve existing static assets directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # React SPA fallback for direct navigation (/services, /book, /book/payment-result, /admin, /gallery, /contact, etc.)
+  RewriteRule ^ index.html [L]
+</IfModule>
