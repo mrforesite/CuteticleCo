@@ -29,7 +29,7 @@ cp -a "$ROOT_DIR/cpanel/database/." "$STAGE_DIR/database/"
 cp "$ROOT_DIR/cpanel/config/.env.example" "$STAGE_DIR/config/.env.example"
 cp "$ROOT_DIR/cpanel/DEPLOYMENT-CPANEL.md" "$STAGE_DIR/DEPLOYMENT-CPANEL.md"
 cp "$ROOT_DIR/cpanel/API-COMPATIBILITY-MATRIX.md" "$STAGE_DIR/API-COMPATIBILITY-MATRIX.md"
-chmod +x "$STAGE_DIR/app/bin/worker.php" "$STAGE_DIR/app/bin/setup-admin.php" "$STAGE_DIR/app/bin/deploy-cpanel.sh" "$STAGE_DIR/app/bin/backup-restore.sh"
+chmod +x "$STAGE_DIR/app/bin/"*.php "$STAGE_DIR/app/bin/"*.sh
 
 echo "[4/4] Creating $ZIP_PATH ..."
 (cd "$STAGE_DIR" && zip -rq "$ZIP_PATH" .)

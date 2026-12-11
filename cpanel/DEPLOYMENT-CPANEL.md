@@ -10,11 +10,26 @@ All paths are strictly scoped to The Cuteticle Co. and never touch existing Bias
 
 | Purpose | Path on HostGator VPS | Publicly Accessible? |
 |---|---|---|
-| Public website & SPA assets | `/home/biashara/cuteticle.sellbiashara.com/` | Yes (Apache DocumentRoot) |
-| Private PHP 8.2 backend & migrations | `/home/biashara/apps/cuteticle/` | **No** |
+| Public website & SPA assets | `/home/biashara/cuteticle.sellbiashara.com` → symlink to `releases/cuteticle/<release>/public` | Yes (Apache DocumentRoot) |
+| Private PHP 8.2 backend & migrations | `/home/biashara/apps/cuteticle` → symlink to `releases/cuteticle/<release>/app` | **No** |
+| Immutable staged releases | `/home/biashara/releases/cuteticle/rel-YYYYMMDD-HHMMSS-<sha>/{app,public}` | **No** (only the active `public` is served) |
 | Private environment secrets (`.env`) | `/home/biashara/config/cuteticle/.env` | **No** (`chmod 600`) |
-| Persistent uploaded media | `/home/biashara/storage/cuteticle/` | **No** (served safely via `/api/storage/objects/*`) |
-| Backups & release snapshots | `/home/biashara/backups/cuteticle/` | **No** |
+| Shared PHP overrides (optional) | `/home/biashara/config/cuteticle/public.user.ini` (copied into every release as `.user.ini`) | **No** |
+| Persistent uploaded media | `/home/biashara/storage/cuteticle/public/` | **No** (served safely via `/api/storage/objects/*`) |
+| ACME / AutoSSL validation files | `/home/biashara/storage/cuteticle/well-known/` (every release links `public/.well-known` here) | Yes, `/.well-known/*` only |
+| DB backups, legacy docroot archives | `/home/biashara/backups/cuteticle/` | **No** |
+
+### How a deployment works (staged, atomic, fail-closed)
+`app/bin/release-manager.sh` (called by `deploy-cpanel.sh` and by the CI/CD gate) never copies files into the live site:
+1. Unpacks and validates the package (required files + `php -l` on every PHP file) into a **new** release directory while the current release keeps serving. Any `unzip`/`rsync`/`cp`/`mkdir`/`find` failure aborts with `STAGE_FAIL`.
+2. Checks MySQL connectivity, then takes a **mandatory verified** `mysqldump` (exit codes, `gzip -t`, and the `-- Dump completed` trailer). If the backup fails, the deployment stops with `BACKUP_FAIL` **before any migration runs**.
+3. Runs additive migrations from the staged release (failure → `MIGRATE_FAIL`, live site untouched).
+4. Atomically switches the `apps/cuteticle` and docroot symlinks (`rename(2)`). On the very first deployment the existing real directories (even empty ones) are moved to `backups/cuteticle/legacy-{app,public}-<release>/`.
+5. Health-checks the live site: every `curl` exit status, `/api/healthz` (must report the new release id), `/api/services` (JSON list), `/api/payments/config` (`currency` + integer `reservationHoldMinutes`), `/` (SPA HTML) and `/release.json`. Any failure restores the previous symlinks/directories automatically (`ROLLBACK`). The database is never auto-restored, so bookings/payments made during the window are not lost.
+
+Every outcome is appended to `/home/biashara/releases/cuteticle/deployments.log`.
+
+**Apache requirement:** the docroot is a symlink, so the vhost must allow `SymLinksIfOwnerMatch` (the cPanel/EasyApache 4 default for `/home`; all links and targets are owned by `biashara`). The shipped `.htaccess` also sets it. PHP may cache the old symlink target for up to `realpath_cache_ttl` (120 s by default); the health checks retry for 150 s to cover this, and `api.php` resolves the active release with `readlink()` on every request so OPcache never pins the old release.
 
 ---
 
@@ -47,12 +62,17 @@ Fill in `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_BASE_URL=https://cuteticle.sellbia
 /usr/local/bin/ea-php82 -r "echo bin2hex(random_bytes(32)) . PHP_EOL;"
 ```
 
-## Step 5 — Validate Configuration, Sync Files & Apply MySQL 8 Migrations
-Now run the deployment script without `--init`. It validates `.env` (rejecting placeholder secrets), verifies live MySQL 8 PDO connectivity, runs non-destructive versioned migrations (`migrate.php`), and switches the compiled frontend and public entry points into `/home/biashara/cuteticle.sellbiashara.com/`:
+## Step 5 — Staged Deployment: Validate, Back Up, Migrate, Switch & Health-Check
+Now run the deployment script without `--init`. It validates `.env` (rejecting placeholder secrets) and then runs the staged release process described above (staging → verified MySQL backup → migrations → atomic symlink switch → live health checks with automatic rollback):
 ```bash
 bash /home/biashara/tmp/cuteticle-release/app/bin/deploy-cpanel.sh
 ```
-Verify `/home/biashara/cuteticle.sellbiashara.com/` contains ONLY the compiled frontend (`index.html`, `assets/`, `images/`), `.htaccess`, and `api.php` (and `.well-known/` if present).
+Verify the result:
+```bash
+ls -l /home/biashara/cuteticle.sellbiashara.com /home/biashara/apps/cuteticle   # both are symlinks into releases/cuteticle/rel-*
+tail -n 3 /home/biashara/releases/cuteticle/deployments.log                       # SUCCESS line
+```
+The previous website files are kept in `/home/biashara/backups/cuteticle/legacy-public-<release>/`, and any existing `.well-known/` content (AutoSSL/ACME) is carried over into the shared `/home/biashara/storage/cuteticle/well-known/`. If you use **cPanel → MultiPHP INI Editor** for this domain, edit `/home/biashara/config/cuteticle/public.user.ini` instead of the docroot `.user.ini` (an existing docroot `.user.ini` is captured there automatically on the first deployment), because every release copies it in.
 
 ## Step 6 — Migrate Existing Customer Data & Images
 From your Replit/dev environment (where PostgreSQL is reachable):
@@ -118,14 +138,21 @@ Verify direct browser navigation works for `/services`, `/book`, `/book/payment-
 - Confirm `.env`, `.git`, and `.sql` paths return HTTP 403/404 when requested publicly.
 
 ## Step 13 — Deploying Subsequent GitHub Updates
-Build a fresh `cuteticle-cpanel.zip` from the `cpanel-php-mysql` branch (`bash cpanel/scripts/build-cpanel-zip.sh`), upload it, and re-run `deploy-cpanel.sh`. Uploaded images in `/home/biashara/storage/cuteticle/` and secrets in `/home/biashara/config/cuteticle/.env` are never overwritten.
+Automated: pushes to `cpanel-php-mysql` deploy through GitHub Actions (see `CI-CD-SETUP.md`).
+
+Manual: build a fresh `cuteticle-cpanel.zip` (`bash cpanel/scripts/build-cpanel-zip.sh`), upload and extract it to a new temporary folder, and re-run `bash <extracted>/app/bin/deploy-cpanel.sh`. Each deployment creates a new release; uploaded images in `/home/biashara/storage/cuteticle/`, `.well-known/`, and secrets in `/home/biashara/config/cuteticle/.env` are never overwritten.
 
 ## Step 14 — Backup & Rolling Back Unsuccessful Updates
-Create a full backup before any major update:
+Roll the website back to an earlier release (instant symlink switch + health checks):
+```bash
+bash /home/biashara/apps/cuteticle/bin/release-manager.sh list
+bash /home/biashara/apps/cuteticle/bin/release-manager.sh rollback --release=previous
+```
+Create a full database + uploads backup before any major update:
 ```bash
 bash /home/biashara/apps/cuteticle/bin/backup-restore.sh backup
 ```
-To roll back to a previous backup:
+To restore the database and uploads from a backup (application files are restored with `release-manager.sh rollback`, not with this command):
 ```bash
 bash /home/biashara/apps/cuteticle/bin/backup-restore.sh restore /home/biashara/backups/cuteticle/backup-YYYYMMDD-HHMMSS
 ```

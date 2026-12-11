@@ -12,7 +12,13 @@ final class HealthRoutes
     {
         try {
             Database::pdo()->query('SELECT 1')->fetchColumn();
-            Http::json(['status' => 'ok', 'runtime' => 'php-' . PHP_VERSION, 'db' => 'mysql']);
+            $payload = ['status' => 'ok', 'runtime' => 'php-' . PHP_VERSION, 'db' => 'mysql'];
+            // Staged deployments write app/RELEASE_ID so health checks can prove which release PHP serves.
+            $releaseFile = dirname(__DIR__, 2) . '/RELEASE_ID';
+            if (is_file($releaseFile)) {
+                $payload['release'] = trim((string) file_get_contents($releaseFile));
+            }
+            Http::json($payload);
         } catch (\Throwable) {
             Http::json(['status' => 'error', 'db' => 'unreachable'], 503);
         }

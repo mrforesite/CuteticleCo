@@ -1,7 +1,7 @@
 # The Cuteticle Co. — Production Apache .htaccess for HostGator cPanel
 # Serves compiled React SPA + routes /api/* to api.php + blocks sensitive files.
 
-Options -Indexes -MultiViews
+Options -Indexes -MultiViews +SymLinksIfOwnerMatch
 ServerSignature Off
 
 <IfModule mod_headers.c>
@@ -20,13 +20,17 @@ ServerSignature Off
   RewriteEngine On
   RewriteBase /
 
+  # ACME / cPanel AutoSSL domain validation and other RFC 8615 well-known URIs must stay reachable
+  # over plain HTTP (no HTTPS redirect, no SPA fallback). Hidden segments inside it remain blocked.
+  RewriteRule ^\.well-known/(?:[^./][^/]*/)*[^./][^/]*$ - [L]
+
   # Enforce HTTPS in production
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # Block hidden directories (.git, .github, etc.)
-  RewriteRule (^|/)\. - [F,L]
+  # Block every other hidden path segment (.git, .github, .env, .well-known/.anything, ...)
+  RewriteRule (?:^|/)\. - [F,L]
 
   # Route all /api/* requests to the minimal PHP entry point
   RewriteRule ^api(/.*)?$ api.php [QSA,L]

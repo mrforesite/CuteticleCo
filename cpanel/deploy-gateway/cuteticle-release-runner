@@ -1,0 +1,82 @@
+#!/bin/bash
+# The Cuteticle Co. — Release runner (privilege boundary between `ctcdeploy` and `biashara`).
+#
+# Install (as root, one time):  /usr/local/libexec/cuteticle/release-runner   root:root 0755
+# Invoked ONLY through sudo by the deploy gate, as the `biashara` user:
+#   ctcdeploy ALL=(biashara) NOPASSWD: /usr/local/libexec/cuteticle/release-runner
+# Root ownership means neither ctcdeploy nor biashara can modify it. sudo's env_reset plus the
+# `env -i` below guarantee no caller-controlled environment variable (e.g. CUTETICLE_*_DIR)
+# can redirect it outside the Cuteticle directories. Arguments are re-validated here
+# (defense in depth) and are never evaluated by a shell.
+
+set -euo pipefail
+export LC_ALL=C
+umask 077
+
+readonly EXPECTED_USER=biashara
+readonly HOME_DIR=/home/biashara
+readonly RELEASES_DIR="$HOME_DIR/releases/cuteticle"
+readonly INCOMING_DIR="$RELEASES_DIR/incoming"
+readonly APP_DIR="$HOME_DIR/apps/cuteticle"
+readonly MAX_ARCHIVE_BYTES=$((300 * 1024 * 1024))
+readonly SAFE_PATH=/usr/local/bin:/usr/bin:/bin
+export PATH="$SAFE_PATH"
+readonly SAFE_ENV=(env -i "PATH=$SAFE_PATH" "HOME=$HOME_DIR" "LC_ALL=C" "USER=$EXPECTED_USER" "CUTETICLE_HOME=$HOME_DIR")
+
+die() { echo "RUNNER ERROR: $1" >&2; logger -t cuteticle-release-runner -- "error: $1" 2>/dev/null || true; exit 1; }
+
+[ "$(id -un)" = "$EXPECTED_USER" ] || die "must run as $EXPECTED_USER"
+[ $# -ge 1 ] || die "missing command"
+
+valid_actor() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]]; }
+
+case "$1" in
+  deploy)
+    [ $# -eq 4 ] || die "deploy requires <sha> <sha256> <actor>"
+    sha="$2"; expected_sum="$3"; actor="$4"
+    [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "invalid git sha"
+    [[ "$expected_sum" =~ ^[0-9a-f]{64}$ ]] || die "invalid sha256"
+    valid_actor "$actor" || die "invalid actor"
+
+    mkdir -p "$INCOMING_DIR"
+    chmod 700 "$INCOMING_DIR"
+    part="$INCOMING_DIR/.upload-${sha}.$$"
+    archive="$INCOMING_DIR/cuteticle-${sha}.zip"
+    manager="$INCOMING_DIR/.release-manager-${sha}.$$.sh"
+    # Uploaded files never outlive this invocation (release-manager copies what it needs).
+    trap 'rm -f "$part" "$manager" "$archive"' EXIT
+
+    # Read at most MAX+1 bytes from stdin so an oversized upload is detected, not truncated.
+    head -c $((MAX_ARCHIVE_BYTES + 1)) > "$part"
+    size="$(stat -c %s "$part")"
+    [ "$size" -gt 0 ] || die "empty archive"
+    [ "$size" -le "$MAX_ARCHIVE_BYTES" ] || die "archive exceeds ${MAX_ARCHIVE_BYTES} bytes"
+    actual_sum="$(sha256sum "$part" | cut -d' ' -f1)"
+    [ "$actual_sum" = "$expected_sum" ] || die "sha256 mismatch (archive corrupted or tampered in transit)"
+    mv -f "$part" "$archive"
+
+    # Use the release manager shipped inside the checksum-verified archive.
+    unzip -p "$archive" app/bin/release-manager.sh > "$manager" || die "archive has no app/bin/release-manager.sh"
+    [ -s "$manager" ] || die "empty release-manager.sh in archive"
+    bash -n "$manager" || die "release-manager.sh in archive has syntax errors"
+
+    rc=0
+    "${SAFE_ENV[@]}" /bin/bash "$manager" deploy "--archive=$archive" "--sha=$sha" "--actor=$actor" || rc=$?
+    exit "$rc"
+    ;;
+  rollback)
+    [ $# -eq 3 ] || die "rollback requires <release> <actor>"
+    [[ "$2" =~ ^(previous|rel-[0-9]{8}-[0-9]{6}-[0-9a-z]{1,40})$ ]] || die "invalid release id"
+    valid_actor "$3" || die "invalid actor"
+    [ -f "$APP_DIR/bin/release-manager.sh" ] || die "no installed release manager at $APP_DIR/bin"
+    exec "${SAFE_ENV[@]}" /bin/bash "$APP_DIR/bin/release-manager.sh" rollback "--release=$2" "--actor=$3"
+    ;;
+  list)
+    [ $# -eq 1 ] || die "list takes no arguments"
+    [ -f "$APP_DIR/bin/release-manager.sh" ] || die "no installed release manager at $APP_DIR/bin"
+    exec "${SAFE_ENV[@]}" /bin/bash "$APP_DIR/bin/release-manager.sh" list
+    ;;
+  *)
+    die "unknown command"
+    ;;
+esac

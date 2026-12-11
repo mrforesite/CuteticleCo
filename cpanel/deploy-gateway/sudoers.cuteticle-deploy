@@ -1,0 +1,5 @@
+# /etc/sudoers.d/cuteticle-deploy   (root:root 0440, validate with: visudo -cf /etc/sudoers.d/cuteticle-deploy)
+# The isolated `ctcdeploy` SSH identity may run exactly ONE root-owned program as `biashara`.
+# The program re-validates its arguments; no shell, no environment pass-through.
+Defaults:ctcdeploy env_reset, !requiretty, !setenv, secure_path=/usr/sbin:/usr/bin:/sbin:/bin
+ctcdeploy ALL=(biashara) NOPASSWD: /usr/local/libexec/cuteticle/release-runner

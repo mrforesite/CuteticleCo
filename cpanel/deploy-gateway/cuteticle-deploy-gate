@@ -1,0 +1,68 @@
+#!/bin/bash
+# The Cuteticle Co. — SSH forced-command deployment gate.
+#
+# Install (as root, one time):  /usr/local/libexec/cuteticle/deploy-gate   root:root 0755
+# Runs as the ISOLATED system user `ctcdeploy` (NOT the shared `biashara` cPanel account) via
+#   restrict,command="/usr/local/libexec/cuteticle/deploy-gate" ssh-ed25519 AAAA... github-actions
+# in /home/ctcdeploy/.ssh/authorized_keys. `ctcdeploy` owns no website files and cannot read or
+# write anything under /home/biashara. Its ONLY capability is this fixed interface, which hands
+# strictly validated, fixed-position arguments to the root-owned release runner via sudo.
+#
+# Accepted SSH_ORIGINAL_COMMAND values (nothing else; no shell evaluation ever happens):
+#   deploy <40-hex git sha> <64-hex sha256 of the zip on stdin> <github-actor>
+#   rollback <previous|rel-YYYYMMDD-HHMMSS-xxxxxxx> <github-actor>
+#   list
+
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+umask 077
+
+readonly SUDO_BIN=/usr/bin/sudo
+readonly RUNNER=/usr/local/libexec/cuteticle/release-runner
+readonly RUN_AS=biashara
+readonly MAX_COMMAND_LENGTH=160
+
+deny() {
+  echo "DENIED: $1" >&2
+  logger -t cuteticle-deploy-gate -- "denied: $1" 2>/dev/null || true
+  exit 1
+}
+
+cmd="${SSH_ORIGINAL_COMMAND-}"
+[ -n "$cmd" ] || deny "interactive sessions are not permitted"
+[ "${#cmd}" -le "$MAX_COMMAND_LENGTH" ] || deny "command too long"
+# Whole-string allow-list: lowercase verb, then single-space separated tokens of [A-Za-z0-9-] only.
+# Quotes, $, `, ;, |, &, <, >, /, \, *, ?, ~, =, ., spaces runs, tabs and newlines are all rejected.
+[[ "$cmd" =~ ^[a-z]+(\ [A-Za-z0-9-]+){0,3}$ ]] || deny "invalid characters or format"
+
+# Safe split: the allow-list above guarantees no glob or quote characters are present.
+read -r -a argv <<< "$cmd"
+verb="${argv[0]}"
+nargs="${#argv[@]}"
+
+valid_actor() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]]; }
+
+case "$verb" in
+  deploy)
+    [ "$nargs" -eq 4 ] || deny "deploy requires exactly: deploy <sha> <sha256> <actor>"
+    [[ "${argv[1]}" =~ ^[0-9a-f]{40}$ ]] || deny "invalid git sha"
+    [[ "${argv[2]}" =~ ^[0-9a-f]{64}$ ]] || deny "invalid sha256"
+    valid_actor "${argv[3]}" || deny "invalid actor"
+    # The release archive streams through stdin; nothing is written by this user.
+    exec "$SUDO_BIN" -n -u "$RUN_AS" -- "$RUNNER" deploy "${argv[1]}" "${argv[2]}" "${argv[3]}"
+    ;;
+  rollback)
+    [ "$nargs" -eq 3 ] || deny "rollback requires exactly: rollback <release> <actor>"
+    [[ "${argv[1]}" =~ ^(previous|rel-[0-9]{8}-[0-9]{6}-[0-9a-z]{1,40})$ ]] || deny "invalid release id"
+    valid_actor "${argv[2]}" || deny "invalid actor"
+    exec "$SUDO_BIN" -n -u "$RUN_AS" -- "$RUNNER" rollback "${argv[1]}" "${argv[2]}" < /dev/null
+    ;;
+  list)
+    [ "$nargs" -eq 1 ] || deny "list takes no arguments"
+    exec "$SUDO_BIN" -n -u "$RUN_AS" -- "$RUNNER" list < /dev/null
+    ;;
+  *)
+    deny "unknown command"
+    ;;
+esac

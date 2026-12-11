@@ -80,13 +80,17 @@ if [ "$CMD" = "backup" ]; then
 
   echo "Backing up MySQL database ${DB_NAME} ..."
   mysqldump --defaults-extra-file="$MYSQL_CNF" --single-transaction --routines --triggers \
-    "$DB_NAME" | gzip -c > "$DEST/database.sql.gz"
+    --no-tablespaces "$DB_NAME" | gzip -c > "$DEST/database.sql.gz"
+  if ! gzip -dc "$DEST/database.sql.gz" | tail -n 1 | grep -q '^-- Dump completed'; then
+    echo "ERROR: database backup is incomplete" >&2
+    exit 1
+  fi
   chmod 600 "$DEST/database.sql.gz"
 
   echo "Backing up persistent uploads and app files ..."
   tar -czf "$DEST/storage.tar.gz" -C "$STORAGE_DIR" .
-  tar -czf "$DEST/app.tar.gz" -C "$APP_DIR" .
-  tar -czf "$DEST/public.tar.gz" -C "$PUBLIC_DIR" .
+  tar -czf "$DEST/app.tar.gz" -C "$APP_DIR/" .
+  tar -czf "$DEST/public.tar.gz" -C "$PUBLIC_DIR/" .
   echo "Backup saved securely to: $DEST"
 
 elif [ "$CMD" = "restore" ]; then
@@ -109,15 +113,21 @@ elif [ "$CMD" = "restore" ]; then
     mkdir -p "$STORAGE_DIR"
     tar -xzf "$SRC/storage.tar.gz" -C "$STORAGE_DIR"
   fi
-  if [ -f "$SRC/app.tar.gz" ]; then
-    echo "Restoring private app -> $APP_DIR ..."
-    mkdir -p "$APP_DIR"
-    tar -xzf "$SRC/app.tar.gz" -C "$APP_DIR"
-  fi
-  if [ -f "$SRC/public.tar.gz" ]; then
-    echo "Restoring public web root -> $PUBLIC_DIR ..."
-    mkdir -p "$PUBLIC_DIR"
-    tar -xzf "$SRC/public.tar.gz" -C "$PUBLIC_DIR"
+  if [ -L "$APP_DIR" ] || [ -L "$PUBLIC_DIR" ]; then
+    echo "Application/public files are managed as staged releases; restore them with:"
+    echo "  bash $APP_DIR/bin/release-manager.sh rollback --release=<release_id|previous>"
+  else
+    for pair in "app.tar.gz:$APP_DIR" "public.tar.gz:$PUBLIC_DIR"; do
+      archive="$SRC/${pair%%:*}"; target="${pair#*:}"
+      [ -f "$archive" ] || continue
+      echo "Restoring $archive -> $target (clean replace, .well-known preserved) ..."
+      tmp="$(mktemp -d "$(dirname "$target")/.restore-XXXXXX")"
+      chmod 755 "$tmp"
+      tar -xzf "$archive" -C "$tmp"
+      if [ -d "$target/.well-known" ]; then rm -rf "$tmp/.well-known"; cp -a "$target/.well-known" "$tmp/.well-known"; fi
+      if [ -d "$target" ]; then mv -T "$target" "$BACKUP_ROOT/pre-restore-$(basename "$target")-$(date -u +%Y%m%d-%H%M%S)"; fi
+      mv -T "$tmp" "$target"
+    done
   fi
   echo "Restore completed from $SRC"
 else
