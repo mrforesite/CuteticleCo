@@ -131,6 +131,8 @@ final class Router
             if ($method === 'GET' && $path === '/admin/notifications/templates') NotificationRoutes::listTemplates();
             if ($method === 'PATCH' && preg_match('#^/admin/notifications/templates/([a-z0-9_]+)$#i', $path, $m)) NotificationRoutes::updateTemplate($m[1]);
             if ($method === 'GET' && $path === '/admin/notifications/logs') NotificationRoutes::logs();
+            if ($method === 'GET' && $path === '/admin/notifications/jobs') NotificationRoutes::logs();
+            if ($method === 'POST' && preg_match('#^/admin/notifications/jobs/(\d+)/retry$#', $path, $m)) NotificationRoutes::retry((int) $m[1]);
             if ($method === 'POST' && $path === '/admin/notifications/test') NotificationRoutes::sendTest();
             if ($method === 'POST' && $path === '/admin/notifications/process-due') NotificationRoutes::processDue();
 

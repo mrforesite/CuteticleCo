@@ -10,6 +10,29 @@ use Cuteticle\Http;
 
 final class ClientRoutes
 {
+    /** @param array<string, mixed> $row @param array<int, array<string, mixed>> $bookings */
+    private static function profile(array $row, array $bookings): array
+    {
+        $matched = array_values(array_filter($bookings, static fn(array $b): bool =>
+            (isset($b['client_id']) && (int) $b['client_id'] === (int) $row['id'])
+            || strtolower((string) $b['client_email']) === strtolower((string) $row['email'])
+        ));
+        $dates = array_values(array_filter(array_map(
+            static fn(array $b): string => (string) $b['preferred_date'],
+            $matched
+        )));
+        rsort($dates);
+        $completed = count(array_filter($matched, static fn(array $b): bool => $b['status'] === 'completed'));
+        $spend = array_sum(array_map(static fn(array $b): float => (float) ($b['amount_paid'] ?? 0), $matched));
+
+        return self::format($row) + [
+            'appointmentCount' => count($matched),
+            'completedCount' => $completed,
+            'recordedSpend' => round($spend, 2),
+            'lastAppointmentDate' => $dates[0] ?? null,
+        ];
+    }
+
     /** @param array<string, mixed> $r */
     public static function format(array $r): array
     {
@@ -32,14 +55,10 @@ final class ClientRoutes
     public static function list(): never
     {
         Auth::requireAdmin();
-        $rows = Database::pdo()->query("
-            SELECT c.*, COUNT(b.id) AS booking_count
-            FROM clients c
-            LEFT JOIN booking_requests b ON b.client_id = c.id
-            GROUP BY c.id
-            ORDER BY c.created_at DESC
-        ")->fetchAll();
-        Http::json(array_map([self::class, 'format'], $rows));
+        $pdo = Database::pdo();
+        $rows = $pdo->query("SELECT * FROM clients ORDER BY created_at DESC")->fetchAll();
+        $bookings = $pdo->query("SELECT * FROM booking_requests")->fetchAll();
+        Http::json(array_map(static fn(array $r): array => self::profile($r, $bookings), $rows));
     }
 
     public static function get(int $id): never
@@ -54,9 +73,11 @@ final class ClientRoutes
         }
         $bStmt = $pdo->prepare("SELECT * FROM booking_requests WHERE client_id = ? ORDER BY created_at DESC");
         $bStmt->execute([$id]);
-        $data = self::format($row);
-        $data['bookings'] = array_map([BookingRoutes::class, 'formatBooking'], $bStmt->fetchAll());
-        Http::json($data);
+        $bookings = $bStmt->fetchAll();
+        Http::json([
+            'client' => self::profile($row, $bookings),
+            'appointments' => array_map([BookingRoutes::class, 'formatBooking'], $bookings),
+        ]);
     }
 
     public static function create(): never
@@ -84,7 +105,8 @@ final class ClientRoutes
         $id = (int) Database::pdo()->lastInsertId();
         AuditLog::record($admin, 'client.create', 'client', $id, "Created client {$name}");
         $row = Database::pdo()->query("SELECT * FROM clients WHERE id = {$id}")->fetch();
-        Http::json(self::format($row), 201);
+        $bookings = Database::pdo()->query("SELECT * FROM booking_requests")->fetchAll();
+        Http::json(self::profile($row, $bookings), 201);
     }
 
     public static function update(int $id): never
@@ -121,7 +143,8 @@ final class ClientRoutes
         if (!$row) {
             Http::error('Client not found.', 404);
         }
-        Http::json(self::format($row));
+        $bookings = Database::pdo()->query("SELECT * FROM booking_requests")->fetchAll();
+        Http::json(self::profile($row, $bookings));
     }
 
     public static function delete(int $id): never

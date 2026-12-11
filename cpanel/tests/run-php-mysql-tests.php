@@ -151,6 +151,63 @@ runTest('3. Admin routes reject unauthenticated access (401); session login + CS
     assertTrue(!empty($login['json']['csrfToken']), 'CSRF token must be returned');
     $csrf = $login['json']['csrfToken'];
 
+    // Contracts consumed immediately after login by the admin dashboard.
+    $summary = httpCall($apiBase, 'GET', '/api/admin/summary', null, [], $cookieFile);
+    assertEq($summary['status'], 200, 'Admin summary must load after login');
+    foreach (['todayAppointmentsCount', 'upcomingAppointmentsCount', 'pendingBookingsCount',
+        'confirmedBookingsCount', 'completedBookingsCount', 'unreadInquiriesCount',
+        'activeServicesCount', 'galleryCount', 'publishedReviewsCount',
+        'estimatedBookedRevenue', 'recordedRevenue', 'currency'] as $key) {
+        assertTrue(array_key_exists($key, $summary['json'] ?? []), "Admin summary missing {$key}");
+    }
+    assertTrue(is_array($summary['json']['setupChecklist'] ?? null), 'Admin summary setupChecklist shape');
+    assertTrue(is_array($summary['json']['todayAppointments'] ?? null), 'Admin summary todayAppointments shape');
+    assertTrue(is_array($summary['json']['recentInquiries'] ?? null), 'Admin summary recentInquiries shape');
+
+    $report = httpCall($apiBase, 'GET', '/api/admin/reports?from=2020-01-01&to=2099-12-31', null, [], $cookieFile);
+    assertEq($report['status'], 200, 'Admin report must load after login');
+    foreach (['totalAppointments', 'completedCount', 'cancelledCount', 'noShowCount',
+        'newCustomersCount', 'returningCustomersCount', 'estimatedRevenue',
+        'recordedRevenue', 'popularServices', 'appointments'] as $key) {
+        assertTrue(array_key_exists($key, $report['json'] ?? []), "Admin report missing {$key}");
+    }
+    assertTrue(is_array($report['json']['popularServices']), 'Admin report popularServices shape');
+
+    $status = httpCall($apiBase, 'GET', '/api/admin/notifications/status', null, [], $cookieFile);
+    assertEq($status['status'], 200, 'Notification status must load');
+    foreach (['provider', 'configured', 'fromEmailConfigured', 'failedCount', 'scheduledCount', 'sentCount'] as $key) {
+        assertTrue(array_key_exists($key, $status['json'] ?? []), "Notification status missing {$key}");
+    }
+    $jobs = httpCall($apiBase, 'GET', '/api/admin/notifications/jobs', null, [], $cookieFile);
+    assertEq($jobs['status'], 200, 'Notification jobs route used by admin must load');
+    assertTrue(is_array($jobs['json']), 'Notification jobs response must be a list');
+
+    $clientEmail = 'admin-contract-' . bin2hex(random_bytes(4)) . '@test.local';
+    $client = httpCall($apiBase, 'POST', '/api/admin/clients', [
+        'name' => 'Admin Contract Test', 'email' => $clientEmail,
+    ], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($client['status'], 201, 'Client create for admin contract test');
+    foreach (['appointmentCount', 'completedCount', 'recordedSpend', 'lastAppointmentDate'] as $key) {
+        assertTrue(array_key_exists($key, $client['json'] ?? []), "Client profile missing {$key}");
+    }
+    $clientList = httpCall($apiBase, 'GET', '/api/admin/clients', null, [], $cookieFile);
+    assertEq($clientList['status'], 200, 'Client list must load');
+    $listedClient = null;
+    foreach (($clientList['json'] ?? []) as $candidate) {
+        if (($candidate['id'] ?? null) === ($client['json']['id'] ?? null)) {
+            $listedClient = $candidate;
+            break;
+        }
+    }
+    assertTrue(is_array($listedClient), 'Created client must appear in client list');
+    assertTrue(array_key_exists('appointmentCount', $listedClient), 'Client list profile metrics shape');
+    $clientDetail = httpCall($apiBase, 'GET', '/api/admin/clients/' . $client['json']['id'], null, [], $cookieFile);
+    assertEq($clientDetail['status'], 200, 'Client detail must use nested shape');
+    assertTrue(is_array($clientDetail['json']['client'] ?? null), 'Client detail client shape');
+    assertTrue(is_array($clientDetail['json']['appointments'] ?? null), 'Client detail appointments shape');
+    $deletedClient = httpCall($apiBase, 'DELETE', '/api/admin/clients/' . $client['json']['id'], null, ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($deletedClient['status'], 200, 'Clean up admin contract test client');
+
     // Write without CSRF token must fail with 403
     $noCsrf = httpCall($apiBase, 'POST', '/api/services', ['name' => 'NoCsrf', 'category' => 'Makeup'], [], $cookieFile);
     assertEq($noCsrf['status'], 403, 'Missing CSRF token must be rejected');
