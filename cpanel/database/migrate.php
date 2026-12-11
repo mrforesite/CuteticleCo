@@ -14,8 +14,9 @@ foreach ($argv as $arg) {
     }
 }
 
-require_once __DIR__ . '/../app/src/Config.php';
-require_once __DIR__ . '/../app/src/Database.php';
+$srcDir = is_dir(__DIR__ . '/../src') ? __DIR__ . '/../src' : __DIR__ . '/../app/src';
+require_once $srcDir . '/Config.php';
+require_once $srcDir . '/Database.php';
 
 Cuteticle\Config::load($envPath);
 $pdo = Cuteticle\Database::pdo();
