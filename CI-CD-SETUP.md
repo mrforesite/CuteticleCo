@@ -56,10 +56,29 @@ Do **not** reuse your personal SSH key or the VPS `root` account. Generate a ded
 ssh-keygen -t ed25519 -C "github-actions-cuteticle-deploy" -f ~/.ssh/cuteticle_github_deploy -N ""
 ```
 
-Authorize the public key on the `biashara` account with port-forwarding and agent-forwarding disabled:
+Authorize the public key on the `biashara` account with port-forwarding and agent-forwarding disabled, and restrict it via a forced-command wrapper so the deploy key can ONLY operate on Cuteticle release paths (and cannot touch any other Biashara website):
 ```bash
+cat > /home/biashara/releases/cuteticle/ssh-deploy-gate.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+case "${SSH_ORIGINAL_COMMAND:-}" in
+  "mkdir -p '/home/biashara/releases/cuteticle/incoming'")
+    mkdir -p /home/biashara/releases/cuteticle/incoming ;;
+  scp\ -t\ /home/biashara/releases/cuteticle/*)
+    exec $SSH_ORIGINAL_COMMAND ;;
+  "chmod +x '/home/biashara/releases/cuteticle/release-manager.sh' && '/home/biashara/releases/cuteticle/release-manager.sh' deploy "*)
+    exec /bin/bash -c "$SSH_ORIGINAL_COMMAND" ;;
+  "'/home/biashara/releases/cuteticle/release-manager.sh' rollback "*)
+    exec /bin/bash -c "$SSH_ORIGINAL_COMMAND" ;;
+  *)
+    echo "Denied: restricted Cuteticle deploy key." >&2
+    exit 1 ;;
+esac
+EOF
+chmod 700 /home/biashara/releases/cuteticle/ssh-deploy-gate.sh
+
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
-echo "no-port-forwarding,no-X11-forwarding,no-agent-forwarding $(cat ~/.ssh/cuteticle_github_deploy.pub)" >> ~/.ssh/authorized_keys
+echo "command=\"/home/biashara/releases/cuteticle/ssh-deploy-gate.sh\",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty $(cat ~/.ssh/cuteticle_github_deploy.pub)" >> ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 ```
 

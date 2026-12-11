@@ -257,8 +257,24 @@ case "$CMD" in
       echo "ERROR: Production configuration $ENV_FILE is missing. Complete one-time server setup first." >&2
       exit 1
     fi
-    if grep -Eq 'replace_with_strong_password|generate_64_char_random_hex_secret' "$ENV_FILE"; then
-      echo "ERROR: $ENV_FILE still contains placeholder values. Configure real production secrets before deploying." >&2
+
+    APP_SECRET_VAL="$(read_env_key APP_SECRET "$ENV_FILE")"
+    DB_NAME_VAL="$(read_env_key DB_NAME "$ENV_FILE")"
+    DB_USER_VAL="$(read_env_key DB_USER "$ENV_FILE")"
+    DB_PASS_VAL="$(read_env_key DB_PASS "$ENV_FILE")"
+    DB_HOST_VAL="$(read_env_key DB_HOST "$ENV_FILE")"
+    DB_SOCKET_VAL="$(read_env_key DB_SOCKET "$ENV_FILE")"
+
+    if [ -z "$APP_SECRET_VAL" ] || echo "$APP_SECRET_VAL" | grep -Eqi 'REPLACE_WITH|generate_64_char' || ! echo "$APP_SECRET_VAL" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+      echo "ERROR: APP_SECRET in $ENV_FILE must be a non-placeholder 64-character hexadecimal string." >&2
+      exit 1
+    fi
+    if [ -z "$DB_NAME_VAL" ] || [ -z "$DB_USER_VAL" ] || echo "$DB_PASS_VAL" | grep -Eqi 'REPLACE_WITH_STRONG_DB_PASSWORD|replace_with_strong_password'; then
+      echo "ERROR: Database credentials in $ENV_FILE are missing or still contain placeholder values." >&2
+      exit 1
+    fi
+    if [ -z "$DB_SOCKET_VAL" ] && { [ -z "$DB_HOST_VAL" ] || [ -z "$DB_PASS_VAL" ]; }; then
+      echo "ERROR: DB_HOST and DB_PASS must be configured in $ENV_FILE for TCP MySQL connections." >&2
       exit 1
     fi
 

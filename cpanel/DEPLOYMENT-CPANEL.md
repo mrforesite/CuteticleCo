@@ -32,7 +32,7 @@ unzip -o /home/biashara/tmp/cuteticle-cpanel.zip -d /home/biashara/tmp/cuteticle
 ```
 
 ## Step 3 — Separate Initial Installation & Legacy Git Archival
-Run the initialization pass first. This validates the extracted package structure, safely relocates any legacy `.git` repository out of `/home/biashara/cuteticle.sellbiashara.com/` into `/home/biashara/backups/cuteticle/legacy-public-git-<timestamp>/` (preserving full Git history while preventing public exposure), and creates `/home/biashara/config/cuteticle/.env` (`chmod 600`) **without running migrations or switching public files yet**:
+Run the initialization pass first. This validates the extracted package structure, safely copies any legacy `.git` repository into `/home/biashara/backups/cuteticle/legacy-public-git-<timestamp>/` (removing only `.git` from the public root so private source history is not exposed while **keeping your existing public website online** until the replacement is ready), and creates `/home/biashara/config/cuteticle/.env` (`chmod 600`) **without running migrations or switching public files yet**:
 ```bash
 bash /home/biashara/tmp/cuteticle-release/app/bin/deploy-cpanel.sh --init
 ```
