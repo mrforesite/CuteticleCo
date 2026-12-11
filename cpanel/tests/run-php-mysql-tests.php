@@ -336,6 +336,82 @@ runTest('10. Cron worker runs cleanly and MySQL cron_locks mutex prevents concur
     assertTrue(str_contains(implode("\n", $out), 'Worker complete'));
 });
 
+runTest('11. POST /api/admin/bookings enforces verified-payment-only confirmation and supports manual unpaid bookings', function () use ($apiBase, $cookieFile) {
+    $me = httpCall($apiBase, 'GET', '/api/auth/me', null, [], $cookieFile);
+    $csrf = $me['json']['csrfToken'];
+    $futureDate = gmdate('Y-m-d', time() + 5 * 86400);
+
+    // Attempting to create a manual booking directly as confirmed MUST be blocked with HTTP 403
+    $blocked = httpCall($apiBase, 'POST', '/api/admin/bookings', [
+        'clientName' => 'Manual Guest',
+        'clientEmail' => 'manual@test.local',
+        'preferredDate' => $futureDate,
+        'startTime' => '11:00',
+        'status' => 'confirmed',
+    ], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($blocked['status'], 403, 'Manual admin booking must not allow confirmed without verified payment');
+
+    // Creating as awaiting_payment succeeds
+    $ok = httpCall($apiBase, 'POST', '/api/admin/bookings', [
+        'clientName' => 'Manual Guest',
+        'clientEmail' => 'manual@test.local',
+        'preferredDate' => $futureDate,
+        'startTime' => '11:00',
+        'totalPriceAmount' => 200,
+    ], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($ok['status'], 201);
+    assertEq($ok['json']['status'] ?? null, 'awaiting_payment');
+    assertEq($ok['json']['paymentStatus'] ?? null, 'unpaid');
+
+    // Overlapping manual booking on same slot rejected with 409
+    $overlap = httpCall($apiBase, 'POST', '/api/admin/bookings', [
+        'clientName' => 'Overlap Guest',
+        'clientEmail' => 'overlap@test.local',
+        'preferredDate' => $futureDate,
+        'startTime' => '11:00',
+    ], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($overlap['status'], 409, 'Overlapping manual admin booking must be rejected');
+});
+
+runTest('12. Express contract parity: gallery/FAQ reorder & signed request-url + PUT local image upload', function () use ($apiBase, $cookieFile) {
+    $me = httpCall($apiBase, 'GET', '/api/auth/me', null, [], $cookieFile);
+    $csrf = $me['json']['csrfToken'];
+
+    $gReorder = httpCall($apiBase, 'POST', '/api/gallery/reorder', ['orderedIds' => []], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($gReorder['status'], 200);
+    $fReorder = httpCall($apiBase, 'POST', '/api/faqs/reorder', ['orderedIds' => []], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($fReorder['status'], 200);
+
+    // Request signed upload URL
+    $reqUrl = httpCall($apiBase, 'POST', '/api/storage/uploads/request-url', [
+        'name' => 'nail-art.png',
+        'size' => 68,
+        'contentType' => 'image/png',
+    ], ["X-CSRF-Token: {$csrf}"], $cookieFile);
+    assertEq($reqUrl['status'], 200);
+    $uploadPath = $reqUrl['json']['uploadURL'] ?? '';
+    $objPath = $reqUrl['json']['objectPath'] ?? '';
+    assertTrue(str_starts_with($uploadPath, '/api/storage/uploads/put?'));
+    assertTrue(str_starts_with($objPath, '/objects/public/'));
+
+    // PUT a valid 1x1 PNG
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+    $ch = curl_init($apiBase . $uploadPath);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_POSTFIELDS => $png]);
+    curl_exec($ch);
+    $putStatus = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    assertEq($putStatus, 200, 'Signed PUT upload of valid PNG must succeed');
+
+    // PUT PHP payload to same signed URL must be rejected (400)
+    $ch2 = curl_init($apiBase . $uploadPath);
+    curl_setopt_array($ch2, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_POSTFIELDS => '<?php phpinfo(); ?>']);
+    curl_exec($ch2);
+    $badStatus = (int) curl_getinfo($ch2, CURLINFO_HTTP_CODE);
+    curl_close($ch2);
+    assertEq($badStatus, 400, 'Signed PUT upload of PHP file must be rejected');
+});
+
 @unlink($cookieFile);
 echo "\n=== Results: {$passed} passed, {$failed} failed ===\n";
 exit($failed > 0 ? 1 : 0);

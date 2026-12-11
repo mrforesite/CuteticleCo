@@ -10,7 +10,8 @@ Node.js, pnpm, TypeScript, and Vite run **only inside GitHub-hosted runners**. N
 
 | Guarantee | How It Is Enforced |
 |---|---|
-| **Production data preserved** | `/home/biashara/config/cuteticle/.env`, `/home/biashara/storage/cuteticle/`, `.well-known/`, and MySQL tables are never overwritten. Only versioned, non-destructive SQL migrations run. |
+| **Production data preserved** | `/home/biashara/config/cuteticle/.env`, `/home/biashara/storage/cuteticle/`, `.well-known/`, previous recoverable releases, and MySQL tables are never overwritten. Any pre-existing `.git` repo in the document root is safely archived outside `public_html` before syncing. Only versioned, non-destructive SQL migrations run after validating `.env` and live MySQL PDO connectivity. |
+| **Safe credential handling** | Neither `release-manager.sh` nor `backup-restore.sh` ever executes `.env` as shell code or passes MySQL passwords on the command line (`-p`); both use `chmod 600` temporary `--defaults-extra-file` configs with automatic `trap` cleanup. |
 | **No root SSH access** | Workflow explicitly rejects `CPANEL_SSH_USER=root` and uses a dedicated restricted `biashara` SSH deploy key with strict host fingerprint verification (`StrictHostKeyChecking=yes`). |
 | **No untrusted PR leaks** | Pull requests execute `build-and-test` only; the `deploy-production` job is gated to trusted commits on `cpanel-php-mysql` and protected by the `production` GitHub Environment. |
 | **No broken releases** | Every push runs `pnpm run typecheck`, `php -l`, and the full PHP 8.2 + MySQL 8 test suite before building or deploying. |

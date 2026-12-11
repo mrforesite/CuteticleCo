@@ -74,8 +74,10 @@ final class Router
             if ($method === 'POST' && preg_match('#^/admin/payments/(\d+)/reconcile$#', $path, $m)) PaymentRoutes::adminReconcile((int) $m[1]);
             if ($method === 'POST' && preg_match('#^/admin/payments/(\d+)/refunds$#', $path, $m)) PaymentRoutes::adminRefund((int) $m[1]);
 
-            // Admin bookings
+            // Admin & Public bookings
             if ($method === 'GET' && $path === '/bookings') BookingRoutes::adminList();
+            if ($method === 'POST' && $path === '/bookings') BookingRoutes::createPublic();
+            if ($method === 'POST' && $path === '/admin/bookings') BookingRoutes::adminCreate();
             if ($method === 'PATCH' && preg_match('#^/bookings/(\d+)$#', $path, $m)) BookingRoutes::adminUpdate((int) $m[1]);
             if ($method === 'DELETE' && preg_match('#^/bookings/(\d+)$#', $path, $m)) BookingRoutes::adminDelete((int) $m[1]);
 
@@ -89,6 +91,7 @@ final class Router
             // Content: Gallery, Reviews, FAQs, Promotions, Instagram, Inquiries, Newsletter
             if ($method === 'GET' && $path === '/gallery') ContentRoutes::listGallery();
             if ($method === 'POST' && $path === '/gallery') ContentRoutes::createGallery();
+            if ($method === 'POST' && $path === '/gallery/reorder') ContentRoutes::reorderGallery();
             if ($method === 'PATCH' && preg_match('#^/gallery/(\d+)$#', $path, $m)) ContentRoutes::updateGallery((int) $m[1]);
             if ($method === 'DELETE' && preg_match('#^/gallery/(\d+)$#', $path, $m)) ContentRoutes::deleteGallery((int) $m[1]);
 
@@ -99,6 +102,7 @@ final class Router
 
             if ($method === 'GET' && $path === '/faqs') ContentRoutes::listFaqs();
             if ($method === 'POST' && $path === '/faqs') ContentRoutes::createFaq();
+            if ($method === 'POST' && $path === '/faqs/reorder') ContentRoutes::reorderFaqs();
             if ($method === 'PATCH' && preg_match('#^/faqs/(\d+)$#', $path, $m)) ContentRoutes::updateFaq((int) $m[1]);
             if ($method === 'DELETE' && preg_match('#^/faqs/(\d+)$#', $path, $m)) ContentRoutes::deleteFaq((int) $m[1]);
 
@@ -138,6 +142,8 @@ final class Router
 
             // Local Private Storage
             if ($method === 'POST' && $path === '/storage/upload') StorageRoutes::upload();
+            if ($method === 'POST' && $path === '/storage/uploads/request-url') StorageRoutes::requestUploadUrl();
+            if ($method === 'PUT' && $path === '/storage/uploads/put') StorageRoutes::putSignedUpload();
             if ($method === 'GET' && preg_match('#^/storage/objects/(.+)$#', $path, $m)) StorageRoutes::serve($m[1]);
 
             Http::error('API endpoint not found.', 404);

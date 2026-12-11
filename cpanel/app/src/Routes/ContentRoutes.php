@@ -60,6 +60,20 @@ final class ContentRoutes
         Http::json(['ok' => true, 'id' => $id]);
     }
 
+    public static function reorderGallery(): never
+    {
+        $admin = Auth::requireAdmin(true);
+        $b = Http::jsonBody();
+        $ids = is_array($b['orderedIds'] ?? null) ? $b['orderedIds'] : (is_array($b['ids'] ?? null) ? $b['ids'] : []);
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare("UPDATE gallery_items SET sort_order = ? WHERE id = ?");
+        foreach (array_values($ids) as $idx => $id) {
+            $stmt->execute([$idx, (int) $id]);
+        }
+        AuditLog::record($admin, 'gallery.reorder', 'gallery_image', null, 'Reordered gallery images');
+        Http::json(['reordered' => true]);
+    }
+
     public static function deleteGallery(int $id): never
     {
         $admin = Auth::requireAdmin(true);
@@ -150,6 +164,20 @@ final class ContentRoutes
         ]);
         AuditLog::record($admin, 'faq.update', 'faq', $id, "Updated FAQ #{$id}");
         Http::json(['ok' => true, 'id' => $id]);
+    }
+
+    public static function reorderFaqs(): never
+    {
+        $admin = Auth::requireAdmin(true);
+        $b = Http::jsonBody();
+        $ids = is_array($b['orderedIds'] ?? null) ? $b['orderedIds'] : (is_array($b['ids'] ?? null) ? $b['ids'] : []);
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare("UPDATE studio_faqs SET sort_order = ? WHERE id = ?");
+        foreach (array_values($ids) as $idx => $id) {
+            $stmt->execute([$idx, (int) $id]);
+        }
+        AuditLog::record($admin, 'faq.reorder', 'faq', null, 'Reordered FAQs');
+        Http::json(['reordered' => true]);
     }
 
     public static function deleteFaq(int $id): never

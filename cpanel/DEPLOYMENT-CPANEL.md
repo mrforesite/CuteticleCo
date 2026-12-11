@@ -31,12 +31,11 @@ mkdir -p /home/biashara/tmp/cuteticle-release
 unzip -o /home/biashara/tmp/cuteticle-cpanel.zip -d /home/biashara/tmp/cuteticle-release
 ```
 
-## Step 3 — Separate Public and Private Application Files
-Run the scoped deployment script (which separates public/private files and preserves `.env` and uploads):
+## Step 3 — Separate Initial Installation & Legacy Git Archival
+Run the initialization pass first. This validates the extracted package structure, safely relocates any legacy `.git` repository out of `/home/biashara/cuteticle.sellbiashara.com/` into `/home/biashara/backups/cuteticle/legacy-public-git-<timestamp>/` (preserving full Git history while preventing public exposure), and creates `/home/biashara/config/cuteticle/.env` (`chmod 600`) **without running migrations or switching public files yet**:
 ```bash
-bash /home/biashara/tmp/cuteticle-release/app/bin/deploy-cpanel.sh
+bash /home/biashara/tmp/cuteticle-release/app/bin/deploy-cpanel.sh --init
 ```
-Verify `/home/biashara/cuteticle.sellbiashara.com/` contains ONLY the compiled frontend (`index.html`, `assets/`, `images/`), `.htaccess`, and `api.php`.
 
 ## Step 4 — Configure Private Environment Variables
 Edit `/home/biashara/config/cuteticle/.env` (`chmod 600`):
@@ -48,11 +47,12 @@ Fill in `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_BASE_URL=https://cuteticle.sellbia
 /usr/local/bin/ea-php82 -r "echo bin2hex(random_bytes(32)) . PHP_EOL;"
 ```
 
-## Step 5 — Import the MySQL 8 Database Schema
-Run the versioned, non-destructive migration runner:
+## Step 5 — Validate Configuration, Sync Files & Apply MySQL 8 Migrations
+Now run the deployment script without `--init`. It validates `.env` (rejecting placeholder secrets), verifies live MySQL 8 PDO connectivity, runs non-destructive versioned migrations (`migrate.php`), and switches the compiled frontend and public entry points into `/home/biashara/cuteticle.sellbiashara.com/`:
 ```bash
-/usr/local/bin/ea-php82 /home/biashara/apps/cuteticle/database/migrate.php --env=/home/biashara/config/cuteticle/.env
+bash /home/biashara/tmp/cuteticle-release/app/bin/deploy-cpanel.sh
 ```
+Verify `/home/biashara/cuteticle.sellbiashara.com/` contains ONLY the compiled frontend (`index.html`, `assets/`, `images/`), `.htaccess`, and `api.php` (and `.well-known/` if present).
 
 ## Step 6 — Migrate Existing Customer Data & Images
 From your Replit/dev environment (where PostgreSQL is reachable):

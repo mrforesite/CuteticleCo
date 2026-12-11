@@ -323,6 +323,178 @@ final class BookingRoutes
         Http::json(self::buildManagedPayload($res['booking'], $settings));
     }
 
+    public static function adminCreate(): never
+    {
+        $admin = Auth::requireAdmin(true);
+        $b = Http::jsonBody();
+
+        $clientName = trim((string) ($b['clientName'] ?? ''));
+        $clientEmail = strtolower(trim((string) ($b['clientEmail'] ?? '')));
+        $clientPhone = trim((string) ($b['clientPhone'] ?? '')) ?: null;
+        $preferredDate = trim((string) ($b['preferredDate'] ?? ''));
+        $serviceId = isset($b['serviceId']) ? (int) $b['serviceId'] : null;
+
+        if ($clientName === '' || !filter_var($clientEmail, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $preferredDate)) {
+            Http::error('Please fill in all required appointment details.', 400);
+        }
+
+        // Core rule: NO VERIFIED PAYMENT = NO CONFIRMED APPOINTMENT.
+        $requestedStatus = isset($b['status']) ? trim((string) $b['status']) : '';
+        if ($requestedStatus === 'confirmed') {
+            Http::error(
+                'Manual admin appointments cannot be created as confirmed without a verified PayWise payment. Create as awaiting_payment and send a payment link.',
+                403
+            );
+        }
+
+        $allowedNonConfirmed = ['awaiting_payment', 'pending', 'cancelled', 'completed', 'no_show', 'reschedule_requested'];
+        $status = in_array($requestedStatus, $allowedNonConfirmed, true) ? $requestedStatus : 'awaiting_payment';
+
+        $settings = Database::pdo()->query("SELECT * FROM studio_settings LIMIT 1")->fetch() ?: [];
+        $tz = (string) ($settings['timezone'] ?? 'America/Port_of_Spain');
+        $currency = (string) ($settings['default_currency'] ?? 'TTD');
+        $staffId = isset($b['staffId']) ? (int) $b['staffId'] : self::defaultStaffId();
+
+        $created = Database::transaction(static function (PDO $tx) use (
+            $b, $clientName, $clientEmail, $clientPhone, $preferredDate, $serviceId, $status, $tz, $currency, $staffId
+        ): array {
+            Database::lockStaffSchedule($tx, $staffId);
+
+            $serviceRow = null;
+            if ($serviceId) {
+                $sStmt = $tx->prepare("SELECT * FROM studio_services WHERE id = ? LIMIT 1");
+                $sStmt->execute([$serviceId]);
+                $serviceRow = $sStmt->fetch() ?: null;
+            }
+
+            $duration = isset($b['durationMinutes']) && (int) $b['durationMinutes'] > 0
+                ? (int) $b['durationMinutes']
+                : (int) ($serviceRow['duration_minutes'] ?? 60);
+            $buffer = (int) ($serviceRow['buffer_minutes'] ?? 0);
+
+            $totalPrice = isset($b['totalPriceAmount']) && is_numeric($b['totalPriceAmount']) && (float) $b['totalPriceAmount'] > 0
+                ? (float) $b['totalPriceAmount']
+                : ($serviceRow && is_numeric($serviceRow['price_amount']) && (float) $serviceRow['price_amount'] > 0 ? (float) $serviceRow['price_amount'] : null);
+            $requiredCents = $totalPrice !== null ? (int) round($totalPrice * 100) : 0;
+            $priceLabel = $totalPrice !== null ? sprintf('%s %.2f', $currency, $totalPrice) : 'Price on request';
+
+            $startTime = isset($b['startTime']) && preg_match('/^\d{2}:\d{2}$/', (string) $b['startTime']) ? (string) $b['startTime'] : null;
+            $endTime = null;
+            $startAtMysql = null;
+            $endAtMysql = null;
+            $preferredWindow = trim((string) ($b['preferredTimeWindow'] ?? '')) ?: 'Flexible';
+
+            if ($startTime !== null) {
+                $startMins = BookingEngine::parseTimeToMinutes($startTime);
+                if ($startMins !== null) {
+                    $startUtc = BookingEngine::zonedDateTimeToUtc($preferredDate, $startTime, $tz);
+                    $endUtc = $startUtc->modify("+{$duration} minutes");
+                    if (BookingEngine::hasOverlappingAppointment($tx, $staffId, $startUtc, $endUtc, $buffer)) {
+                        return ['error' => 'Selected time slot overlaps an existing appointment.', 'status' => 409];
+                    }
+                    $startAtMysql = $startUtc->format('Y-m-d H:i:s.000');
+                    $endAtMysql = $endUtc->format('Y-m-d H:i:s.000');
+                    $endTime = BookingEngine::minutesToTimeString($startMins + $duration);
+                    $preferredWindow = BookingEngine::formatTimeLabel($startTime);
+                }
+            }
+
+            $clientId = self::upsertClient($tx, $clientName, $clientEmail, $clientPhone);
+            $ref = 'CTC-' . strtoupper(bin2hex(random_bytes(3)));
+            $tok = bin2hex(random_bytes(16));
+            $parts = preg_split('/\s+/', $clientName, 2) ?: [$clientName];
+
+            $tx->prepare("
+                INSERT INTO booking_requests
+                  (booking_reference, management_token, client_id, staff_id, client_name, first_name, last_name,
+                   client_email, client_phone, service_id, service_category, service_name, selected_addons,
+                   preferred_date, preferred_time_window, start_time, end_time, start_at, end_at,
+                   duration_minutes, buffer_minutes, total_price_amount, required_amount_cents, amount_paid_cents,
+                   currency, price_label, policy_accepted, payment_status, amount_paid, notes, admin_notes, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1, 'unpaid', 0.00, ?, ?, ?)
+            ")->execute([
+                $ref, $tok, $clientId, $staffId, $clientName, $parts[0] ?? $clientName, $parts[1] ?? null,
+                $clientEmail, $clientPhone, $serviceRow ? (int) $serviceRow['id'] : null,
+                (string) ($b['serviceCategory'] ?? $serviceRow['category'] ?? 'Studio Service'),
+                (string) ($b['serviceName'] ?? $serviceRow['name'] ?? 'Custom Appointment'),
+                $preferredDate, $preferredWindow, $startTime, $endTime, $startAtMysql, $endAtMysql,
+                $duration, $buffer, $totalPrice !== null ? number_format($totalPrice, 2, '.', '') : null,
+                $requiredCents, $currency, $priceLabel,
+                isset($b['notes']) ? trim((string) $b['notes']) : null,
+                isset($b['adminNotes']) ? trim((string) $b['adminNotes']) : null,
+                $status,
+            ]);
+
+            $id = (int) $tx->lastInsertId();
+            $fresh = $tx->prepare("SELECT * FROM booking_requests WHERE id = ? LIMIT 1");
+            $fresh->execute([$id]);
+            return ['booking' => $fresh->fetch()];
+        });
+
+        if (!empty($created['error'])) {
+            Http::error($created['error'], $created['status']);
+        }
+        AuditLog::record($admin, 'booking.admin_create', 'booking', (int) $created['booking']['id'], 'Created manual studio booking (unpaid)');
+        Http::json(self::formatBooking($created['booking']), 201);
+    }
+
+    public static function createPublic(): never
+    {
+        $b = Http::jsonBody();
+        $clientName = trim((string) ($b['clientName'] ?? ''));
+        $clientEmail = strtolower(trim((string) ($b['clientEmail'] ?? '')));
+        $preferredDate = trim((string) ($b['preferredDate'] ?? ''));
+        $serviceId = isset($b['serviceId']) ? (int) $b['serviceId'] : null;
+
+        if ($clientName === '' || !filter_var($clientEmail, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $preferredDate)) {
+            Http::error('Please complete all required booking fields.', 400);
+        }
+
+        $pdo = Database::pdo();
+        if ($serviceId) {
+            $sStmt = $pdo->prepare("SELECT * FROM studio_services WHERE id = ? LIMIT 1");
+            $sStmt->execute([$serviceId]);
+            $service = $sStmt->fetch();
+            if (!$service || !(bool) $service['is_active']) {
+                Http::error('The selected service is not currently available.', 400);
+            }
+            $price = is_numeric($service['price_amount']) ? (float) $service['price_amount'] : 0.0;
+            if (($service['booking_mode'] ?? 'bookable') === 'bookable' && $price > 0) {
+                Http::error(
+                    'Online card payment via PayWise is required to reserve and confirm this appointment. Please use /api/bookings/reserve.',
+                    402
+                );
+            }
+        } else {
+            Http::error('Online card payment via PayWise is required to reserve paid appointments. Use /api/bookings/reserve.', 402);
+        }
+
+        // Consultation / quote / enquiry-only request (non-confirmed until paid or quoted)
+        $clientPhone = trim((string) ($b['clientPhone'] ?? '')) ?: null;
+        $clientId = self::upsertClient($pdo, $clientName, $clientEmail, $clientPhone);
+        $ref = 'CTC-' . strtoupper(bin2hex(random_bytes(3)));
+        $tok = bin2hex(random_bytes(16));
+        $parts = preg_split('/\s+/', $clientName, 2) ?: [$clientName];
+
+        $pdo->prepare("
+            INSERT INTO booking_requests
+              (booking_reference, management_token, client_id, staff_id, client_name, first_name, last_name,
+               client_email, client_phone, service_id, service_category, service_name, selected_addons,
+               preferred_date, preferred_time_window, duration_minutes, required_amount_cents, currency,
+               price_label, policy_accepted, payment_status, amount_paid, notes, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 0, 'TTD', 'Price on request', ?, 'unpaid', 0.00, ?, 'pending')
+        ")->execute([
+            $ref, $tok, $clientId, self::defaultStaffId(), $clientName, $parts[0] ?? $clientName, $parts[1] ?? null,
+            $clientEmail, $clientPhone, (int) $service['id'], (string) $service['category'], (string) $service['name'],
+            $preferredDate, trim((string) ($b['preferredTimeWindow'] ?? '')) ?: 'Flexible',
+            (int) ($service['duration_minutes'] ?? 60), !empty($b['policyAccepted']) ? 1 : 0,
+            isset($b['notes']) ? trim((string) $b['notes']) : null,
+        ]);
+        $id = (int) $pdo->lastInsertId();
+        $row = $pdo->query("SELECT * FROM booking_requests WHERE id = {$id}")->fetch();
+        Http::json(self::formatBooking($row), 201);
+    }
+
     public static function adminList(): never
     {
         Auth::requireAdmin();

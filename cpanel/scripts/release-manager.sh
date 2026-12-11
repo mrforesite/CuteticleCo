@@ -7,6 +7,7 @@
 #   - /home/biashara/config/cuteticle/.env
 #   - /home/biashara/storage/cuteticle/
 #   - /home/biashara/cuteticle.sellbiashara.com/.well-known/
+#   - Previous recoverable releases in /home/biashara/releases/cuteticle/
 #   - Production MySQL database records (only non-destructive migrations run)
 #
 # Usage:
@@ -16,7 +17,6 @@
 
 set -euo pipefail
 
-# Configurable paths (defaults match HostGator cPanel VPS; overridable for local testing)
 PUBLIC_DIR="${CUTETICLE_PUBLIC_DIR:-/home/biashara/cuteticle.sellbiashara.com}"
 APP_DIR="${CUTETICLE_APP_DIR:-/home/biashara/apps/cuteticle}"
 CONFIG_DIR="${CUTETICLE_CONFIG_DIR:-/home/biashara/config/cuteticle}"
@@ -35,8 +35,29 @@ LOCK_FILE="$RELEASES_DIR/.deploy.lock"
 DEPLOY_LOG="$RELEASES_DIR/deployments.log"
 CURRENT_FILE="$RELEASES_DIR/CURRENT_RELEASE"
 PREVIOUS_FILE="$RELEASES_DIR/PREVIOUS_RELEASE"
+MYSQL_CNF=""
+
+cleanup() {
+  if [ -n "$MYSQL_CNF" ] && [ -f "$MYSQL_CNF" ]; then
+    rm -f "$MYSQL_CNF"
+  fi
+}
+trap cleanup EXIT INT TERM
 
 mkdir -p "$PUBLIC_DIR" "$APP_DIR" "$CONFIG_DIR" "$STORAGE_DIR/public" "$RELEASES_DIR" "$BACKUP_DIR"
+
+read_env_key() {
+  local key="$1" file="$2"
+  local line
+  line="$(grep -E "^[[:space:]]*${key}=" "$file" | tail -n1 || true)"
+  if [ -z "$line" ]; then
+    return 0
+  fi
+  local val="${line#*=}"
+  val="${val%\"}" ; val="${val#\"}"
+  val="${val%\'}" ; val="${val#\'}"
+  printf '%s' "$val"
+}
 
 log_entry() {
   local status="$1" release_id="$2" sha="$3" actor="$4" detail="$5"
@@ -94,36 +115,44 @@ backup_database_if_configured() {
     return 0
   fi
 
-  # Parse DB_* safely without executing arbitrary shell code
   local db_host db_port db_socket db_name db_user db_pass
-  db_host="$(grep -E '^DB_HOST=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
-  db_port="$(grep -E '^DB_PORT=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
-  db_socket="$(grep -E '^DB_SOCKET=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
-  db_name="$(grep -E '^DB_NAME=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
-  db_user="$(grep -E '^DB_USER=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
-  db_pass="$(grep -E '^DB_PASS=' "$env_file" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
+  db_host="$(read_env_key DB_HOST "$env_file")"
+  db_port="$(read_env_key DB_PORT "$env_file")"
+  db_socket="$(read_env_key DB_SOCKET "$env_file")"
+  db_name="$(read_env_key DB_NAME "$env_file")"
+  db_user="$(read_env_key DB_USER "$env_file")"
+  db_pass="$(read_env_key DB_PASS "$env_file")"
 
   if [ -z "$db_name" ] || [ -z "$db_user" ]; then
-    echo "[backup] DB_NAME/DB_USER not configured yet; skipping mysqldump."
+    echo "[backup] DB_NAME/DB_USER not configured; skipping mysqldump."
     return 0
   fi
 
-  local dump_path="$BACKUP_DIR/pre-deploy-${release_id}.sql.gz"
-  local args=(--single-transaction --routines --triggers -u "$db_user")
-  if [ -n "$db_socket" ]; then
-    args+=(--socket="$db_socket")
-  else
-    args+=(-h "${db_host:-127.0.0.1}" -P "${db_port:-3306}")
-  fi
+  MYSQL_CNF="$(mktemp)"
+  chmod 600 "$MYSQL_CNF"
+  {
+    echo "[client]"
+    printf 'user="%s"\n' "${db_user//\"/\\\"}"
+    printf 'password="%s"\n' "${db_pass//\"/\\\"}"
+    if [ -n "$db_socket" ]; then
+      printf 'socket="%s"\n' "${db_socket//\"/\\\"}"
+    else
+      printf 'host="%s"\n' "${db_host:-127.0.0.1}"
+      printf 'port="%s"\n' "${db_port:-3306}"
+    fi
+  } > "$MYSQL_CNF"
 
+  local dump_path="$BACKUP_DIR/pre-deploy-${release_id}.sql.gz"
   echo "[backup] Creating pre-migration MySQL snapshot -> $dump_path ..."
-  if MYSQL_PWD="$db_pass" mysqldump "${args[@]}" "$db_name" | gzip -c > "$dump_path"; then
+  if mysqldump --defaults-extra-file="$MYSQL_CNF" --single-transaction --routines --triggers "$db_name" | gzip -c > "$dump_path"; then
     chmod 600 "$dump_path"
     echo "[backup] MySQL snapshot saved ($dump_path)."
   else
     rm -f "$dump_path"
-    echo "[backup] WARNING: mysqldump failed; continuing without aborting (check DB permissions)." >&2
+    echo "[backup] WARNING: mysqldump failed; continuing (verify DB user privileges)." >&2
   fi
+  rm -f "$MYSQL_CNF"
+  MYSQL_CNF=""
 }
 
 sync_dir() {
@@ -137,7 +166,6 @@ sync_dir() {
     fi
     return 0
   fi
-  # Portable fallback when rsync is not installed
   if [ "$preserve_well_known" = "1" ]; then
     find "$dst" -mindepth 1 -maxdepth 1 ! -name '.well-known' -exec rm -rf {} +
   else
@@ -224,6 +252,16 @@ case "$CMD" in
       exit 1
     fi
 
+    ENV_FILE="$CONFIG_DIR/.env"
+    if [ ! -f "$ENV_FILE" ]; then
+      echo "ERROR: Production configuration $ENV_FILE is missing. Complete one-time server setup first." >&2
+      exit 1
+    fi
+    if grep -Eq 'replace_with_strong_password|generate_64_char_random_hex_secret' "$ENV_FILE"; then
+      echo "ERROR: $ENV_FILE still contains placeholder values. Configure real production secrets before deploying." >&2
+      exit 1
+    fi
+
     RELEASE_ID="rel-$(date -u +%Y%m%d-%H%M%S)-${SHA:0:7}"
     STAGE_DIR="$RELEASES_DIR/$RELEASE_ID"
     SNAPSHOT_DIR="$BACKUP_DIR/snapshot-before-$RELEASE_ID"
@@ -232,7 +270,6 @@ case "$CMD" in
     mkdir -p "$STAGE_DIR"
     unzip -qo "$ARCHIVE" -d "$STAGE_DIR"
 
-    # Verify required files exist in staged release before touching production
     for required in "public/index.html" "public/api.php" "public/.htaccess" "app/bootstrap.php" "database/migrate.php"; do
       if [ ! -f "$STAGE_DIR/$required" ]; then
         rm -rf "$STAGE_DIR"
@@ -240,6 +277,28 @@ case "$CMD" in
         exit 1
       fi
     done
+
+    # Validate MySQL 8 PDO connectivity BEFORE touching live files or migrations
+    echo "[validate] Verifying MySQL 8 PDO connectivity using $ENV_FILE ..."
+    if ! "$PHP_BIN" -r '
+      require_once $argv[1] . "/app/src/Config.php";
+      require_once $argv[1] . "/app/src/Database.php";
+      Cuteticle\Config::load($argv[2]);
+      Cuteticle\Database::pdo()->query("SELECT 1");
+    ' "$STAGE_DIR" "$ENV_FILE"; then
+      rm -rf "$STAGE_DIR"
+      log_entry "DB_FAIL" "$RELEASE_ID" "$SHA" "$ACTOR" "Database connectivity check failed before switching files"
+      exit 1
+    fi
+
+    # Safe one-time archival of any legacy Git repository inside PUBLIC_DIR
+    if [ -d "$PUBLIC_DIR/.git" ]; then
+      LEGACY_ARCHIVE="$BACKUP_DIR/legacy-public-git-$RELEASE_ID"
+      echo "[safety] Archiving legacy Git repository from $PUBLIC_DIR -> $LEGACY_ARCHIVE ..."
+      mkdir -p "$LEGACY_ARCHIVE"
+      find "$PUBLIC_DIR" -mindepth 1 -maxdepth 1 ! -name '.well-known' -exec mv {} "$LEGACY_ARCHIVE/" \;
+      chmod -R go-rwx "$LEGACY_ARCHIVE"
+    fi
 
     # Snapshot current live files for instant automatic rollback
     mkdir -p "$SNAPSHOT_DIR/app" "$SNAPSHOT_DIR/public"
@@ -261,21 +320,13 @@ case "$CMD" in
       exit 1
     fi
 
-    # Never overwrite .env; only copy template if missing
-    if [ ! -f "$CONFIG_DIR/.env" ] && [ -f "$STAGE_DIR/config/.env.example" ]; then
-      cp "$STAGE_DIR/config/.env.example" "$CONFIG_DIR/.env"
-      chmod 600 "$CONFIG_DIR/.env"
-    fi
-
     # Apply validated, non-destructive MySQL migrations
-    if [ -f "$CONFIG_DIR/.env" ]; then
-      echo "[migrate] Running versioned non-destructive MySQL migrations ..."
-      if ! "$PHP_BIN" "$APP_DIR/database/migrate.php" --env="$CONFIG_DIR/.env"; then
-        echo "[migrate] Migration FAILED! Rolling back application files ..." >&2
-        restore_snapshot "$SNAPSHOT_DIR"
-        log_entry "ROLLBACK" "$RELEASE_ID" "$SHA" "$ACTOR" "Migration failed; application files rolled back (see pre-deploy SQL dump for DB recovery)"
-        exit 1
-      fi
+    echo "[migrate] Running versioned non-destructive MySQL migrations ..."
+    if ! "$PHP_BIN" "$APP_DIR/database/migrate.php" --env="$ENV_FILE"; then
+      echo "[migrate] Migration FAILED! Rolling back application files ..." >&2
+      restore_snapshot "$SNAPSHOT_DIR"
+      log_entry "ROLLBACK" "$RELEASE_ID" "$SHA" "$ACTOR" "Migration failed; application files rolled back (see pre-deploy SQL dump for DB recovery)"
+      exit 1
     fi
 
     # Execute post-deployment live health checks
@@ -287,7 +338,6 @@ case "$CMD" in
       exit 1
     fi
 
-    # Record successful release metadata
     if [ -f "$CURRENT_FILE" ]; then
       cp "$CURRENT_FILE" "$PREVIOUS_FILE"
     fi
